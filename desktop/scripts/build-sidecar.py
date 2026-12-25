@@ -105,6 +105,12 @@ def build() -> int:
 
 
 def main() -> int:
+    # Windows 控制台默认编码可能不是 UTF-8，避免中文日志导致 UnicodeEncodeError
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:  # noqa: BLE001
+            pass
     if not _has_pyinstaller():
         py = _prepare_venv()
         if Path(sys.prefix).resolve() != VENV.resolve():

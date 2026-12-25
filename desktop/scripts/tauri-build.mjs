@@ -23,5 +23,5 @@ if (!env.TAURI_SIGNING_PRIVATE_KEY) {
   process.exit(1);
 }
 const cli = path.join(desktop, 'node_modules', '.bin', process.platform === 'win32' ? 'tauri.cmd' : 'tauri');
-const r = spawnSync(cli, ['build', ...args], { stdio: 'inherit', env, cwd: desktop });
+const r = spawnSync(cli, ['build', ...args], { stdio: 'inherit', env, cwd: desktop, shell: process.platform === 'win32' });
 process.exit(r.status ?? 1);
