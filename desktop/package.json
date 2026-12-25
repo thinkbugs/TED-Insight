@@ -1,0 +1,19 @@
+{
+  "name": "ted-insight-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TED Insight 桌面版（Tauri 2 · macOS / Windows / Linux 共用一套壳与静态内容）",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:sidecar": "node scripts/build-sidecar.mjs",
+    "build:mac": "npm run build:sidecar && node scripts/tauri-build.mjs --bundles app && bash scripts/make-dmg.sh",
+    "build:win": "npm run build:sidecar && node scripts/tauri-build.mjs --bundles nsis",
+    "build:linux": "npm run build:sidecar && node scripts/tauri-build.mjs --bundles appimage,deb",
+    "icon": "tauri icon assets/app-icon.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

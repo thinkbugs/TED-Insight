@@ -1,0 +1,148 @@
+name: Desktop Release (macOS arm64 / Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            platform: macos
+            build: build:mac
+            artifact: macos-arm64
+          - os: windows-latest
+            platform: windows
+            build: build:win
+            artifact: windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout app source
+        uses: actions/checkout@v4
+
+      - name: Checkout content dataset (from GitHub Pages)
+        uses: actions/checkout@v4
+        with:
+          repository: thinkbugs/thinkbugs.github.io
+          path: .pages-data
+          sparse-checkout: TED-Insight
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare desktop web-static
+        shell: bash
+        run: |
+          mkdir -p dist/desktop-web
+          cp -R .pages-data/TED-Insight/. dist/desktop-web/
+          # 桌面版保留动态后端探测（__TED_STATIC__ = false）；后端不可用时前端自动降级
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('dist/desktop-web/index.html')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('window.__TED_STATIC__ = true', 'window.__TED_STATIC__ = false')
+          p.write_text(s, encoding='utf-8')
+          assert 'window.__TED_STATIC__ = false' in s
+          print('desktop static flag -> false')
+          PY
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install desktop CLI deps
+        working-directory: desktop
+        run: npm ci
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - name: Build sidecar + Tauri bundle
+        working-directory: desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run ${{ matrix.build }}
+
+      - name: Collect release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then
+            VERSION="$(node -p "require('./desktop/package.json').version")"
+          fi
+          echo "VERSION=$VERSION"
+          mkdir -p release-assets
+          if [ "${{ matrix.platform }}" = "macos" ]; then
+            cp dist/TED-Insight-macOS-*.dmg release-assets/
+            TAR="$(ls desktop/src-tauri/target/release/bundle/macos/*.app.tar.gz | head -1)"
+            cp "$TAR" "release-assets/TED-Insight-macOS-arm64-${VERSION}.app.tar.gz"
+            cp "${TAR}.sig" "release-assets/TED-Insight-macOS-arm64-${VERSION}.app.tar.gz.sig"
+          else
+            EXE="$(ls desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)"
+            cp "$EXE" "release-assets/TED-Insight-Windows-x64-${VERSION}-setup.exe"
+            cp "${EXE}.sig" "release-assets/TED-Insight-Windows-x64-${VERSION}-setup.exe.sig"
+          fi
+          ls -lh release-assets
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate latest.json (Tauri updater manifest)
+        run: node desktop/scripts/make-latest-json.mjs artifacts "${GITHUB_REF_NAME}"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "TED Insight ${{ github.ref_name }}"
+          body: |
+            ## TED Insight ${{ github.ref_name }}
+
+            桌面完整版（Tauri 2 · Rust + 系统 WebView）
+
+            - macOS（Apple Silicon / arm64）：`TED-Insight-macOS-arm64-*.dmg`
+            - Windows（x64）：`TED-Insight-Windows-x64-*-setup.exe`
+            - 内置完整本地能力：账号登录/同步、AI 深度解析与演讲稿工坊、数据增量更新、自动更新
+            - 自动更新源：`https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json`
+          files: |
+            artifacts/*
+          fail_on_unmatched_files: true

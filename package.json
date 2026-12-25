@@ -1,0 +1,17 @@
+{
+  "name": "ted-player",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "TED Insight — 全站 TED 精读、认知架构、演讲工坊与趋势洞察（本地优先）",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs",
+    "test:ui": "node tests/ui_smoke.mjs",
+    "test:site": "node tests/site_smoke.mjs",
+    "desktop:export": "python3 tools/export_static.py --out dist/desktop-web",
+    "desktop:dev": "npm --prefix desktop run dev",
+    "desktop:build:mac": "npm --prefix desktop run build:mac",
+    "desktop:build:win": "npm --prefix desktop run build:win",
+    "desktop:build:linux": "npm --prefix desktop run build:linux"
+  }
+}

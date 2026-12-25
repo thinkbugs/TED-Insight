@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+data/catalog/snapshots/
+data/catalog/_talks_raw.json
+data/catalog/_graphql_videos.json
+tests/ui_smoke.png
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+dist/desktop-web/
+data/
+dist/
+desktop/.build/
+desktop/.build-venv/
+desktop/backend-dist/
+.DS_Store

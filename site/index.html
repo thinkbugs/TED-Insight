@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TED Insight · 精读 · 演讲 · 思考</title>
+<meta name="theme-color" content="#050506">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e62b1e'/%3E%3Ctext x='32' y='44' font-size='38' font-family='Arial' font-weight='800' fill='%23fff' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="site/styles.css">
+</head>
+<body class="lang-zh">
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/home" aria-label="TED Insight 首页">
+      <span class="brand-mark">TED</span>
+      <span class="brand-divider"></span>
+      <span class="brand-name">Insight</span>
+      <span class="brand-sub">精读 · 演讲 · 思考</span>
+    </a>
+    <nav class="nav" id="mainNav" aria-label="主导航">
+      <a href="#/home" data-nav="home">首页</a>
+      <a href="#/discover" data-nav="discover">发现</a>
+      <a href="#/trends" data-nav="trends">趋势洞察</a>
+      <a href="#/studio" data-nav="studio">演讲工坊</a>
+      <a href="#/me" data-nav="me">我的空间</a>
+    </nav>
+    <div class="topbar-actions">
+      <form class="nav-search" id="navSearchForm" role="search">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="navSearch" type="search" placeholder="搜索演讲 / 讲者 / 主题…" autocomplete="off" aria-label="搜索">
+      </form>
+      <div class="lang-toggle" id="langToggle" role="group" aria-label="标题语言">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="zh">中文</button>
+      </div>
+      <a class="profile-chip" href="#/me" id="profileChip" title="用户中心">
+        <span class="avatar" id="avatarChip">学</span>
+        <span class="profile-chip-text">
+          <span class="profile-chip-name" id="profileChipName">学习者</span>
+          <span class="profile-chip-sub"><i class="ai-dot" id="aiDot"></i><span id="aiDotText">本地解析</span></span>
+        </span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="app" class="app" tabindex="-1"></main>
+
+<nav class="mobile-nav" id="mobileNav" aria-label="移动端导航">
+  <a href="#/home" data-nav="home"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>首页</span></a>
+  <a href="#/discover" data-nav="discover"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>发现</span></a>
+  <a href="#/trends" data-nav="trends"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>趋势</span></a>
+  <a href="#/studio" data-nav="studio"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v4M8 21h8"/></svg><span>工坊</span></a>
+  <a href="#/me" data-nav="me"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>我的</span></a>
+</nav>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand"><span class="brand-mark small">TED</span> <strong>Insight</strong> — 把每一场 TED 演讲变成可穿透的认知资产</div>
+    <div class="footer-meta">全站 7772 场 · 在线视频 · 逐句双语 · 认知架构 · 思维链路 · 演讲模型</div>
+  </div>
+</footer>
+
+<!-- 登录 / 注册（AI 与偏好设置统一在用户中心） -->
+<dialog id="dlgAuth" class="dialog auth-dialog">
+  <form method="dialog" id="authForm">
+    <div class="dialog-head">
+      <h3 id="authTitle">登录 TED Insight</h3>
+      <button type="button" class="icon-btn" data-auth-close aria-label="关闭">✕</button>
+    </div>
+    <div class="auth-tabs">
+      <button type="button" data-auth-tab="login" class="active">登录</button>
+      <button type="button" data-auth-tab="register">注册</button>
+    </div>
+    <p class="muted small" id="authSub">登录后，学习记录、收藏、生词本、演讲稿与 AI 配置将同步到你的账号。</p>
+    <label class="field" id="authNameField" hidden>昵称（可选）
+      <input id="authName" type="text" maxlength="40" autocomplete="nickname" placeholder="怎么称呼你">
+    </label>
+    <label class="field">邮箱
+      <input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+    </label>
+    <label class="field">密码
+      <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="输入密码">
+    </label>
+    <div class="auth-error" id="authError" hidden></div>
+    <div class="dialog-actions">
+      <span class="muted tiny">本地账号体系 · 密码 PBKDF2 加盐哈希保存</span>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" data-auth-close>取消</button>
+      <button type="submit" class="btn primary" id="authSubmit">登录</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 通用输入弹窗（如修改昵称/目标） -->
+<dialog id="dlgPrompt" class="dialog small-dialog">
+  <form method="dialog" id="promptForm">
+    <div class="dialog-head"><h3 id="promptTitle">编辑</h3><button class="icon-btn" value="cancel">✕</button></div>
+    <label class="field" id="promptFieldLabel"><span id="promptLabel">内容</span>
+      <textarea id="promptInput" rows="3"></textarea>
+    </label>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" value="cancel">取消</button>
+      <button type="button" class="btn primary" id="promptSave">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>window.__TED_STATIC__ = false;</script>
+<script src="web/vendor/hls.min.js"></script>
+<script type="module" src="site/js/app.js"></script>
+</body>
+</html>

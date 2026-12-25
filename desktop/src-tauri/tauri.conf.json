@@ -1,0 +1,81 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TED Insight",
+  "version": "1.0.0",
+  "identifier": "com.tedinsight.desktop",
+  "build": {
+    "frontendDist": "../web-fallback"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "category": "Education",
+    "copyright": "TED Insight · 精读 · 演讲 · 思考",
+    "shortDescription": "TED 全站精读、认知架构、思维链路与趋势洞察",
+    "longDescription": "TED Insight 桌面版：内置全站 7772 场 TED 演讲的双语字幕、核心观点、认知架构、思维链路与演讲模型，支持在线 HLS 播放与离线阅读。",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../../dist/desktop-web/": "web-static/",
+      "../backend-dist/": "backend/",
+      "../assets/seed-users.db": "backend/seed-users.db"
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-",
+      "dmg": {
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 170
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 170
+        }
+      }
+    },
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "active": true,
+      "endpoints": [
+        "https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFQjBEQkRBRUMyNjc5NEYKUldSUGVTYnMydHV3Zmw2bm8rWVZqOWZJWEIwOU1PaEVUQ0poK2kwd1JoUysvTmUxRmVhd1hoU2MK",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

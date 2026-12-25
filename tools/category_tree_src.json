@@ -1,0 +1,25 @@
+{
+  "note": "主分类 → 子主题名（取自 TED /talks 筛选面板），slug 由 pipeline.catalog.slugify 规则推导并与 topics.json 校验",
+  "categories": [
+    {"name": "Art & Design", "name_zh": "艺术与设计", "subs": ["Architecture","Art","Augmented Reality","Beauty","Conducting","Creativity","Design","Fashion","Film","Journalism","Language","Literature","Media","Museums","Music","Performance","Photography","Poetry","Science Fiction","Sound","Storytelling","Theater","Virtual Reality","Visualizations","Writing"]},
+    {"name": "Business", "name_zh": "商业", "subs": ["Behavioral Economics","Blockchain","Capitalism","Consumerism","Entrepreneur","Investing","Manufacturing","Marketing","Money","Women In Business"]},
+    {"name": "Climate Change", "name_zh": "气候变化", "subs": ["Driverless Cars","Electricity","Energy","Fossil Fuels","Natural Resources","Plastic","Pollution","Renewable Energy","Sustainability"]},
+    {"name": "Communication", "name_zh": "沟通", "subs": ["Body Language","Collaboration","Language","Social Media","Public Speaking","Storytelling","Visualizations"]},
+    {"name": "Education", "name_zh": "教育", "subs": ["Animation","Autism Spectrum Disorder","Kids","Math","Museums","Teaching","TED-Ed","Toys","Visualizations"]},
+    {"name": "Entertainment", "name_zh": "娱乐", "subs": ["Film","Gaming","Humor","Magic","Music","Performance","Television","Theater","Toys","Travel"]},
+    {"name": "Global Issues", "name_zh": "全球议题", "subs": ["Activism","Ancient World","Anthropology","Government","Health Care","History","Immigration","Infrastructure","International Development","Military","Policy","Politics","Public Health","Public Space","Religion","Sociology","Surveillance","Transportation","War"]},
+    {"name": "Government & Politics", "name_zh": "政府与政治", "subs": ["Capitalism","Cities","Community","Corruption","Crime","Democracy","Government","Health Care","Human Rights","Immigration","Infrastructure","International Development","Justice System","Law","Military","Policy","Politics","Poverty","Public Health","Public Space","Refugees","Terrorism","Transportation","Urban Planning","War"]},
+    {"name": "Health", "name_zh": "健康", "subs": ["Addiction","Aging","Autism Spectrum Disorder","Bacteria","Brain","Cancer","Cognitive Science","Coronavirus","Death","Disability","Disease","Drugs","Exercise","Genetics","Health Care","Human Body","Medicine","Pregnancy","Public Health","Sex","Sleep","Surgery","Transgender"]},
+    {"name": "Leadership", "name_zh": "领导力", "subs": ["Creativity","Goals","Motivation","Productivity","Public Speaking","Success","Women In Business","Work-Life Balance"]},
+    {"name": "Nature", "name_zh": "自然", "subs": ["Animals","Bees","Biodiversity","Birds","Conservation","Coral Reefs","Dinosaurs","Ecology","Fish","Fungi","Glaciers","Insects","Ocean","Plants","Rivers","Trees","Water"]},
+    {"name": "Parenting", "name_zh": "育儿", "subs": ["Animation","Autism Spectrum Disorder","Bullying","Family","Kids","Pregnancy","Teaching","Toys"]},
+    {"name": "Personal growth", "name_zh": "个人成长", "subs": ["Aging","Compassion","Creativity","Curiosity","Death","Depression","Emotions","Empathy","Ethics","Fear","Happiness","Love","Mental Health","Mindfulness","Motivation","Personal Growth","Sex","Sleep","Trust","Vulnerability"]},
+    {"name": "Psychology", "name_zh": "心理学", "subs": ["Addiction","Behavioral Economics","Brain","Compassion","Consciousness","Creativity","Curiosity","Depression","Emotions","Empathy","Ethics","Fear","Happiness","Love","Memory","Mental Health","Mindfulness","Motivation","Personality","Violence","Vulnerability"]},
+    {"name": "Relationships", "name_zh": "关系", "subs": ["Family","Friendship","Love","Trust"]},
+    {"name": "Science", "name_zh": "科学", "subs": ["Aliens","Astronomy","Bacteria","Chemistry","Dinosaurs","Electricity","Evolution","Life","Marine Biology","Mars","Moon","Physics","Planets","Space","Universe"]},
+    {"name": "Sports & Fitness", "name_zh": "运动与健身", "subs": ["Dance","Exercise","Food","Motivation","Sports"]},
+    {"name": "Social Change", "name_zh": "社会变革", "subs": ["Activism","Anthropology","Disability","Diversity","Equality","Human Rights","Inclusion","Indigenous Peoples","LGBTQIA+","Philanthropy","Protest","Race","Slavery","Transgender"]},
+    {"name": "Technology", "name_zh": "技术", "subs": ["3D Printing","AI","Blockchain","Computers","Cyber Security","Data","Driverless Cars","Drones","Engineering","Future","Internet","Nanotechnology","Robots","Social Media","Software","Surveillance","Virtual Reality"]},
+    {"name": "Women", "name_zh": "女性", "subs": ["Feminism","Gender","Pregnancy","Sexual Violence","Transgender","Women In Business","Work-Life Balance"]}
+  ]
+}

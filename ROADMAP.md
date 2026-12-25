@@ -1,0 +1,136 @@
+# ROADMAP
+
+## v2.0 · TED Insight 专业站点 + 全站数据底座（已完成）
+
+### 数据层
+- [x] 全站目录 7772 场（GraphQL 5339 + 页面解析 2433）全部入库、可在线播放
+- [x] 视频源三态：TED HLS 7399 场 / YouTube 外链 373 场 / 本地 mp4 1 场（`194922`）
+- [x] 字幕语料：608,161 句；6389 场带中文（6364 场 100% 覆盖）；1065 场无字幕仅视频
+- [x] 封面：oEmbed 预取 **7772/7772**（`_thumbs.json`）
+- [x] 官方中文本地化：Range 前缀抓取 og:title/description → 6368 个中文标题 + 6375 条中文简介（`_i18n.json`）
+- [x] 中文标题兜底：MyMemory 393 + 人工 29 → 共 6757/7772（86.9%）；繁体标题/简介 OpenCC 转简体 + 去讲者前缀
+- [x] 站点数据：`data/site/home.json`（Hero 6 + 7 个合集 + 分类/升温/讲者）、`trends.json`（升温榜 12 + 年度分布 21 年 + 洞察）
+
+### 认知解析与 AI（`pipeline/insight.py` + `server.py`）
+- [x] 本地规则解析引擎：核心观点 / 认知架构 L1–L5 / 思维链路（时间点）/ 演讲模型（钩子·结构·修辞·节奏·说服·模板）/ 金句 / 语境生词 / 深度分析
+- [x] OpenAI 兼容 AI 深度解析（JSON 结构化输出、失败回退本地、按 talk 缓存 `data/insights/{id}.json`）
+- [x] AI 演讲稿生成：参考演讲模型 → 目标/受众/时长/语调/语言 → 开场/小节/收束/表达提示/修辞/大纲/Markdown
+- [x] AI 趋势研判：全站统计摘要 → 标题/总评/信号/展望，缓存 `data/site/trends_ai.json`
+- [x] `/api/ai/test` 连接测试；AI 链路用 Mock OpenAI 服务端到端验证通过
+
+### 新站点前端（`site/`，Apple TV 风格）
+- [x] 设计系统：深色影院底色、玻璃拟态顶栏、电影感 Hero、横滑合集、16:9 封面卡片、骨架屏、响应式
+- [x] 首页：Hero 轮播 / 统计条 / 今日一场 + 编辑视角 / 继续学习 / 7 合集 / 分类探索 / 升温主题 / 讲者
+- [x] 发现：全站搜索（英文词边界精确）、20 分类 + 273 子主题、仅中文字幕/短视频/经典、5 排序、加载更多
+- [x] 详情：封面 poster + 大播放按钮、三种播放源、自定义控制、核心观点阐述、六个穿透标签、点词查义、收藏
+- [x] 趋势洞察：指标 / 关键信号 / AI 简报 / 升温榜 / 分类版图 / 年度分布 / 主题地图 / 讲者 / 新演讲
+- [x] 演讲工坊：参考模型选择 + 简报表单 + 演讲稿预览 + 保存草稿 + 复制/下载 Markdown
+- [x] 用户中心：学习画像 / 统计 / 历史 / 收藏（演讲+金句）/ 生词本 / 演讲稿 / AI 偏好 / 导入导出
+- [x] 双语标题全局切换（EN / 中文）
+- [x] 旧精读播放器保留 `/web/index.html`，本地数据 key 兼容
+
+### 测试
+- [x] pytest 29 passed · engine 15 passed · 旧 UI 冒烟 23/23 · 新站点 UI 冒烟 34/34
+- [x] Chrome 实播：本地 mp4 / HLS / YouTube / 无字幕视频 / 词义查询 / 封面图
+
+## v2.1 · 用户账号体系 + 无中文字幕自动补齐 + 详情体验升级（已完成）
+
+### 设置与用户中心
+- [x] **AI 配置与全部设置集中到用户中心**（我的空间 → 偏好与 AI）；移除设置弹窗；详情/趋势/工坊的「配置 AI」入口统一跳转 `#/me?tab=settings` 并聚焦 AI 配置
+- [x] **用户中心登录守卫**：未登录访问 `#/me` 仅渲染登录/注册引导页（无资料/设置/数据 Tab）；「配置 AI」先弹登录框，登录后落到偏好与 AI；访客仍可浏览/播放在线视频/本地解析，注册自动迁移本地数据
+- [x] 用户中心 8 个 Tab：个人资料 / 学习记录 / 收藏 / 生词本 / 我的演讲稿 / 偏好与 AI / 账号与安全 / 数据
+
+### 登录与用户资料体系
+- [x] 本地账号库 `data/users.db`（SQLite：users / sessions / user_data）
+- [x] 注册 / 登录 / 退出 / 会话 Cookie（HttpOnly SameSite=Lax 30 天）/ 密码 PBKDF2-HMAC-SHA256 加盐 / 修改密码
+- [x] 完整个人资料：头像 emoji + 颜色、昵称、邮箱、学习目标、简介、英语水平、每日目标、兴趣主题、资料完整度、注册时间
+- [x] 学习数据自动防抖同步：设置 / 进度 / 历史 / 收藏演讲 / 收藏金句 / 生词 / 演讲稿 / 笔记；登录恢复、退出清空本机
+- [x] 访客本地模式 → 注册时自动迁移访客数据到新账号
+- [x] 账号与安全：账号信息、改密、退出登录、同步状态
+- [x] 修复 POST 未消费请求体导致的 keep-alive 下一条请求 501（统一在 `do_POST` 预读 body）
+
+### 无中文字幕自动翻译
+- [x] 新增 `pipeline/mt.py`：Google Translate 批量接口（`sl=auto` 自动识别源语言，批量 20 句/请求、保留顺序）
+- [x] `build / batch / translate` 支持 `--zh auto | mt`；默认 `auto`（官方字幕优先 + MT 补齐）
+- [x] 全量补齐 **318 场无中文 + 90 场部分缺失 = 408 场 / 50,212 句**（0 失败）；6707 场有字幕 talk 中文覆盖 100%（6684 场 ≥99.9%，23 场含空源句）
+- [x] 补齐中文标题 7772/7772（100%）与简介 6782 条（Google MT 补 1418 条元数据）
+- [x] 详情页兜底：若未来出现无中文 talk，可一键「生成中文字幕」（`POST /api/translate/{id}`）
+
+### 详情页标签与精读切换
+- [x] 标签新顺序：**思维链路 → 深度分析 → 认知架构 → 演讲模型 → 逐句精读 → 关联延伸**（默认激活思维链路）
+- [x] 「经典精读模式」由外链改为按钮，直接切换到逐句精读 Tab 并滚动定位（不再跳旧网页）
+- [x] 移动端修复：首屏不再自动滚到文稿区；新增底部 5 项导航
+- [x] 短视频标题/简介中文全覆盖；详情/发现页双语切换保持
+
+### 测试
+- [x] pytest **32 passed**（新增账号全流程、MT 批量与填充、翻译数据覆盖测试）
+- [x] engine 15 passed · 新站点 Chrome 冒烟 **50/50 passed** · 旧播放器冒烟 23/23 passed
+
+## v2.2 · GitHub Pages 静态发布与数据接入（已完成）
+
+- [x] **接入方式选型**：静态 JSON + manifest + 按需单场文件（XML 冗余 / API 需后端且 Pages 不支持）
+- [x] **数据瘦身**：去掉 raw VTT、words/units/qa、本地媒体；7772 场单场精简 JSON（含逐句中英字幕 + 内嵌本地 `insight`）；整包 332MB / 7801 文件
+- [x] **静态导出脚本** `tools/export_static.py`：拷贝相对路径站点、生成 `data/talks/{id}.json`、静态 `index.json`、`data/manifest.json`、`data/README.md`、仓库 `README.md`
+- [x] **前端静态模式**：`__TED_STATIC__` 标记 + 相对路径；静态版完整支持首页/发现/趋势/详情/播放/解析；账号/AI/工坊/在线字幕生成降级提示；封面走 `_thumbs.json` 直连 CDN
+- [x] **发布上线**：推送到 `thinkbugs/thinkbugs.github.io` 的 `TED-Insight/`（提交 `8558b41`、`146cd65`），线上 **https://callmind.yunti.uno/TED-Insight/** 已验证 200
+- [x] **线上验收**：数据接口全 200；Chrome 实测 0 `/api` 请求、0 JS 报错，HLS 播放、中文标题/字幕、内嵌解析、静态降级提示全通过
+
+## 下一步（按性价比排序）
+
+### P1 · 体验与内容深度
+- [ ] 全文检索 60.8 万句字幕（FTS 索引 / 按需扫描）
+- [ ] 补齐剩余 ~1015 个中文标题（换翻译源或 LLM 批量）
+- [ ] 用户中心接入导出 Anki / 学习周报；跨设备同步
+- [ ] 详情页 AI 追问对话（基于当前演讲字幕的上下文问答）
+- [ ] 首页推荐个性化：根据兴趣标签 + 历史进度重排合集
+- [ ] 演讲工坊：AI 逐段润色、口语化评分、计时彩排
+
+### P2 · 内容与模型质量
+- [ ] 词级时间戳（ASR 强制对齐）替换字符长度估算，支持卡拉OK逐词高亮
+- [ ] 逐句字幕繁转简选项（标题/简介已转，字幕保留原版）
+- [ ] 趋势洞察：按主题共现网络 / 讲者-主题图谱
+- [ ] 视频画质手动档位与播放记忆
+
+### P3 · 工程
+- [ ] 静态站点资源构建与缓存（图片/数据切片懒加载）
+- [ ] CI：pytest + engine + site_smoke + ui_smoke
+- [ ] 打包启动脚本 `./start.command`
+
+## v3.0 · Android 原生版（手机 / 平板 / TV，已完成）
+
+- [x] 原生 Kotlin + Jetpack Compose 工程 `android/`（AGP 8.5.2 / Kotlin 1.9.24 / Gradle 8.9 / JDK 17，minSdk 24 / targetSdk 34）
+- [x] 数据接入 `TedRepository`：GitHub Pages 静态数据源 + OkHttp 磁盘缓存 + `filesDir` JSON 缓存与离线回退；单场详情按需加载
+- [x] 本地状态 `LocalStore`：资料 / 偏好 / 历史进度 / 收藏演讲 / 收藏金句 / 生词本（SharedPreferences + kotlinx.serialization）
+- [x] 三形态自适应：手机底部导航 / 平板侧边栏 + 双栏详情 / Android TV 10-foot 顶栏 + 焦点环 + D-pad
+- [x] 首页（Hero 轮播 / 继续学习 / 每日卡片 / 合集 / 分类 / 升温主题 / 讲者）
+- [x] 发现（实时搜索 / 分类与子主题 / 仅中文 / 短视频 / 4 种排序 / 分页网格 2·4·5 列）
+- [x] 详情（Media3 HLS 播放 / YouTube WebView / 双语字幕叠加 / 倍速 / 4 种字幕模式 / 进度记忆 / 核心观点 / 6 标签页 / 时间点跳转 / 关联延伸）
+- [x] 趋势（关键信号 / 升温榜 / 分类版图 / 年份分布 / 主题热度地图 / 高频讲者 / 近期新演讲）
+- [x] 我的（本机资料编辑 / 学习统计 / 历史 / 收藏演讲与金句 / 生词本 / 偏好设置）
+- [x] TV 合规：`LEANBACK_LAUNCHER`、320×180 banner、touchscreen/leanback 非必需
+- [x] 验证：JVM 单测 5/5；Release APK v2 签名校验；手机 / 平板 / TV 模拟器端到端实测（HLS 出画、字幕、进度、焦点导航、返回）
+- [x] 交付：`dist/TED-Insight-Android-v1.0.0.apk` + `android/README.md`
+
+
+## v3.1 · 播放器全屏 + 字幕独立区（已完成）
+
+- [x] 详情页新增「⛶ 全屏」按钮；全屏进入横屏、隐藏系统栏/顶栏/侧边栏/底部导航，独占画面
+- [x] 全屏控制层：点击画面显隐、播放中 3.8 秒自动隐藏；进度条 / 播放暂停 / 倍速 / 双语·仅中·仅英·关字幕；「⤡ 退出全屏」与系统返回键退出
+- [x] 退出全屏自动恢复竖屏（手机）并继续当前播放进度（同一 ExoPlayer 实例跨内嵌/全屏复用）
+- [x] 字幕独立区：内嵌播放时字幕移至画面下方专属字幕卡（手机中文 3 行 + 英文 2 行 15sp/11.5sp，平板紧凑 2 行，固定高度不跳动），视频保持完整 16:9 无遮挡
+- [x] 全屏字幕槽：位于画面下方 72dp 独立区域（2 行中文 + 1 行英文），不再覆盖视频；TV 大屏保留画面内半透明字幕
+- [x] 形态判定改用 `smallestScreenWidthDp`，避免手机横屏全屏时误判为平板布局
+- [x] 验证：真机 HONOR ALI-AN00（Android 15）与手机/平板/TV 模拟器；验证全屏进出、竖屏恢复、播放继续、字幕区排版；JVM 单测 5/5；Release v1.1.0 构建成功
+- [x] 交付：`dist/TED-Insight-Android-v1.1.0.apk`（versionCode 2）
+
+## v4.0 · Desktop 版（Tauri 2 · macOS Apple Silicon，已完成；Windows/Linux 同源规划）
+
+- [x] **选型**：放弃 Electron，改用 Tauri 2（Rust + 系统 WebView）；共用静态 Web 核心与离线数据包（7772 场 / 332MB），不打包 Chromium/Node
+- [x] **Rust 壳** `desktop/src-tauri`：`server.rs` 127.0.0.1 静态服务（固定端口 17865 起、MIME、Range、路径穿越防护、单测 3/3）；`lib.rs` 1440×920 窗口、跨平台中文菜单、资源自动定位、`TED_SERVE_ONLY` / `TED_SMOKE_LOG` 测试模式
+- [x] **数据打包**：`bundle.resources` 将 `dist/desktop-web` 复制到 `Contents/Resources/web-static`，避免 331MB 编进二进制；二进制仅 3MB
+- [x] **WKWebView 播放适配**：`site/js/views/talk.js` 在 Safari/WKWebView 优先原生 HLS（`canPlayType`），Chrome/WebView2 走 hls.js；媒体标签动态显示「在线 HLS · 原生 / hls.js」
+- [x] **macOS 构建**：`npm run build:mac` → ad-hoc 签名 `.app`（322.85 MiB）；自定义 `scripts/make-dmg.sh`（hdiutil UDZO）绕过 Tauri 自带 DMG 脚本在 macOS 27 的卸载失败，产出 `dist/TED-Insight-macOS-arm64-1.0.0.dmg`
+- [x] **图标与菜单**：Swift 生成 1024 图标 → `tauri icon` 产出 icns/ico/png；菜单按平台区分（macOS 应用菜单 / 其他平台 文件·编辑·显示·窗口）
+- [x] **跨平台规划**：Windows 用 `build:win`（NSIS + MSI，WebView2 + hls.js 回退）；Linux `build:linux`（AppImage/deb）；`.github/workflows/desktop-build.yml` 三平台 CI；签名/公证/自动更新/本地服务接入路线写入 `desktop/README.md`
+- [x] **验证**：静态服务端点全通过；Chrome headless 首页渲染；真实 `.app` WKWebView 探针通过（首页 7772 场、详情页、原生 HLS `readyState=4` / `currentTime=6.08s`、双语字幕、跨启动持久化 + 续播 49.03s）；窗口截图；`codesign --verify`、`hdiutil verify` 通过
+- [x] **交付**：`dist/TED-Insight-macOS-arm64-1.0.0.dmg` + `desktop/README.md` + CI workflow
