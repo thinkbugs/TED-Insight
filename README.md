@@ -370,7 +370,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 
 - **源码仓库**：https://github.com/thinkbugs/TED-Insight
 - **自动更新源（GitHub Releases）**：https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json
-- **本地产物**：`dist/TED-Insight-macOS-arm64-1.0.1.dmg`、`dist/TED-Insight-macOS-arm64-1.0.1.app.tar.gz`（+ `.sig`，Tauri updater 签名产物）
+- **本地产物（v1.0.2）**：`dist/TED-Insight-macOS-arm64-1.0.2.dmg`、`.app.tar.gz`（+ `.sig`）；`dist/TED-Insight-Windows-x64-1.0.2-setup.exe`（+ `.sig`）；`dist/latest.json`；Windows 实测截图 `dist/windows-v1.0.2-*.png`
 - **工程目录**：`desktop/`（完整架构、构建、签名与验证见 [`desktop/README.md`](desktop/README.md)）
 
 ### 架构（方案 A：完整能力接入）
@@ -387,7 +387,8 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 - 二次启动（`phase=2`）：Cookie 登录态保持（`chip_name=林知远`）；设置页桌面更新卡片显示 `v1.0.0` / 数据 `v2.1.0` / 覆盖层状态；检查数据更新提示「发现更新：2 个文件变更 · 约 3.3 MB」，点击应用后覆盖层写入 `data/index.json`、`data/talks/66.json` 并热刷新为更新内容；检查应用更新提示 GitHub Releases 通道（正式发布后为「已是最新」）。
 - 数据增量算法（Mock 远端）：7783 文件中仅下载 2 个变更（3.45MB）；二次检查 0 变更；远端回退时裁剪 2 个覆盖文件恢复内置版本。
 - 父进程看门狗：强杀应用后 sidecar 2 秒内自动退出、端口释放。
-- 发布与自动更新：GitHub Release `v1.0.0` / `v1.0.1` 由 CI 产出 macOS DMG + `.app.tar.gz(.sig)`、Windows NSIS 安装包（65MB）+ `.sig`、`latest.json`（latest 指向 v1.0.1）；**真实自动更新端到端**：v1.0.0 应用检测到 v1.0.1 → 下载（进度 23%→100%）→ 签名校验 → 安装 → 自动重启，重启后 `Info.plist` 与 `/api/health` 均为 1.0.1 且自动检查为「已是最新」。本地产物另归档于 `dist/`（含 Windows 安装包与 `latest.json`）。
+- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`（latest=v1.0.2，含 macOS DMG + `.app.tar.gz(.sig)`、Windows NSIS 安装包 + `.sig`、`latest.json`）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1 与 **Windows 真机 X-Books v1.0.1 → v1.0.2** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
+- **Windows 真机修复（v1.0.2）**：修复 Tauri `\\?\` 扩展路径导致 Python 静态服务 `GET /` 404 的黑屏问题；Windows 改为无边框 + 无系统菜单，顶栏可拖拽/双击最大化，右上角自定义最小化/最大化/关闭按钮；在 X-Books（Windows 11）实测首页/详情页渲染、HLS 出画、最大化/还原与自动更新全部通过（截图 `dist/windows-v1.0.2-*.png`）。
 
 ### 当前限制
 - 应用分发为内部/测试级签名：macOS ad-hoc（外发需 Developer ID + 公证）、Windows 未做 Authenticode；Windows 构建产物由 CI 产出，本地未实机启动验证。

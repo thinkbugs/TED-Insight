@@ -162,3 +162,12 @@
 - [x] 真实自动更新端到端：v1.0.0 应用检测 GitHub Releases v1.0.1 → 下载进度 → 验签安装 → 自动重启 → `Info.plist`/`/api/health` 均为 1.0.1，自动检查 `uptodate`
 - [x] v1.0.1 体验修复：`[hidden]{display:none !important}` 修复桌面更新卡片按钮未隐藏；隐藏按钮在无更新/无新版时正确收起
 - [x] 本地产物归档：`dist/TED-Insight-macOS-arm64-1.0.1.dmg`（sha256 `4af2fc95…`）、`.app.tar.gz(.sig)`、`TED-Insight-Windows-x64-1.0.1-setup.exe`（sha256 `abe14fe4…`）、`latest.json`
+
+## v4.3 · Windows 真机修复与验证（v1.0.2，已完成）
+
+- [x] 定位 Windows 黑屏 404 根因：Tauri `resource_dir()` 返回 `\\?\` 扩展路径，Python `http.server` 目录判断与 `/` 混用失败（`/index.html` 本身 200）
+- [x] 修复：Rust `strip_verbatim()` + Python `_win_clean_path()` 双重剥离；`GET /` 恢复 200
+- [x] Windows 无边框无系统菜单：`decorations(false)` + 自定义窗口按钮（最小化/最大化/关闭）+ 顶栏拖拽/双击最大化（`/api/desktop/window/*` → Rust 轮询文件桥）；macOS 保留原生标题栏与菜单
+- [x] 发布 v1.0.2（GitHub Release：macOS arm64 DMG/app.tar.gz + Windows x64 NSIS + `latest.json`，latest 指向 1.0.2）
+- [x] Windows 真机（X-Books，Windows 11 x64）实测：v1.0.1 自动更新 → v1.0.2 成功；`GET /` 200；`/api/health=1.0.2`；sidecar 路径无 `\\?\`；无边框/无菜单/自定义按钮；toggle-maximize `IsZoomed` true↔false；首页与详情页正常渲染（截图归档 `dist/windows-v1.0.2-*.png`）
+- [x] 本地产物归档 v1.0.2：`dist/TED-Insight-macOS-arm64-1.0.2.dmg`、`TED-Insight-Windows-x64-1.0.2-setup.exe`、`latest.json`

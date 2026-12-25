@@ -10,15 +10,13 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 源码仓库：`https://github.com/thinkbugs/TED-Insight`
 正式发布页：`https://github.com/thinkbugs/TED-Insight/releases`
 
-**本地构建产物（macOS arm64，v1.0.1）**
-- `dist/TED-Insight-macOS-arm64-1.0.1.dmg` · 233MB · sha256 `4af2fc9552c821273c6ba8170fd599ce97e27976e363147583532e4939154e0f`
-- `dist/TED-Insight-macOS-arm64-1.0.1.app.tar.gz` · 109MB · sha256 `1442b125d2dd5631c76166999dea7c50d04de0f28fc59b043a4230b20d1348b8`（+ `.sig`）
-- **GitHub Releases 最新版本 v1.0.1**（`latest.json` 已指向 v1.0.1）：
-  - `TED-Insight-macOS-arm64-1.0.1.dmg`（212MB，CI 构建）
-  - `TED-Insight-macOS-arm64-1.0.1.app.tar.gz`（+ `.sig`，Tauri 更新包）
-  - `TED-Insight-Windows-x64-1.0.1-setup.exe`（65MB，NSIS 安装包）+ `.sig`（本地 `dist/` 已归档，sha256 `abe14fe41976c5d737dcd875c8b2d3067cfcf53c99810fbd9cbb4a3d3656ae1e`）
-  - `latest.json`（平台清单 `darwin-aarch64` / `windows-x86_64`）
-- v1.0.1 修复：`[hidden]{display:none !important}`，桌面更新卡片在无更新时不再显示「下载并应用更新 / 下载并安装新版本」按钮。
+**本地构建产物与最新 Release（v1.0.2）**
+- macOS `dist/TED-Insight-macOS-arm64-1.0.2.dmg` · 222MB · sha256 `0689c57aa3ca40102d45bfca34fe8849462d5ca85090c17b74d8010fdbdc630b`
+- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.0.2.app.tar.gz` · 109MB · sha256 `23150f389c861e7a052c9942184d590a5d6f0f72d8f5541b94c6dbb1a9ce01b5`（+ `.sig`）
+- Windows 安装包 `dist/TED-Insight-Windows-x64-1.0.2-setup.exe` · 65MB · sha256 `32cbbfde08f720d2a64126ddf48552abf92beaea652e295532df4f4a89fe640f`（+ `.sig`，由 CI `windows-latest` 构建）
+- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.0.2）
+- Windows 实测截图：`dist/windows-v1.0.2-home.png`、`dist/windows-v1.0.2-detail-max.png`
+- v1.0.2 修复：**Windows 黑屏 404 根因**——Tauri `resource_dir()` 返回 `\\?\C:\...` 扩展路径，与 Python `http.server` 的 `/` 拼接后目录判断失败；现 Rust 侧 `strip_verbatim()` + Python 侧 `_win_clean_path()` 双重剥离，`GET /` 恢复 200。**Windows 无边框无系统菜单**：`decorations(false)` + 顶栏可拖拽（`/api/desktop/window/drag` → Rust `start_dragging`）+ 双击最大化 + 右上角自定义最小化/最大化/关闭按钮（`/api/desktop/window/*` 文件桥）；macOS 保留原生标题栏与菜单。
 
 ---
 
@@ -201,13 +199,14 @@ CI（`.github/workflows/desktop-build.yml`）：
 - 本地构建：`.app` 349MB（含 332MB 内容包 + 10MB sidecar）；`TED-Insight-macOS-arm64-1.0.1.dmg`（233MB，sha256 `4af2fc9552c821273c6ba8170fd599ce97e27976e363147583532e4939154e0f`）、`.app.tar.gz`（109MB，sha256 `1442b125d2dd5631c76166999dea7c50d04de0f28fc59b043a4230b20d1348b8`）+ `.sig`；`codesign --verify --deep --strict` 通过。
 - GitHub Pages：更新后的 `TED-Insight/data/update-manifest.json`（451KB）与桌面内置清单一致（`data/talks/66.json` 大小 71860 / sha256 前缀 `87890f3d58ee69cf` 一致）。
 - GitHub Actions `Desktop Release`：`v1.0.0`、`v1.0.1` 均由 macOS arm64 + Windows x64 构建成功并发布 Release（见 https://github.com/thinkbugs/TED-Insight/releases ）；Windows 任务产出 65MB NSIS 安装包 + `.sig`。
+- **Windows 真机验证（X-Books · Windows 11 x64）**：v1.0.1 安装版触发 `POST /api/desktop/app/install` → 从 GitHub Releases 自动下载 v1.0.2 并完成 NSIS 安装/重启（未经手动下载安装包）；重启后 `/api/health` = `1.0.2`、`GET /` = **200**（含 `TED Insight`）、sidecar 命令行路径已无 `\\?\` 前缀；窗口无系统标题栏/菜单栏，顶栏右侧自定义最小化/最大化/关闭按钮正常；`/api/desktop/window/toggle-maximize` 实测 `IsZoomed` true↔false 可最大/还原；首页与详情页渲染、HLS 播放正常（截图见 `dist/windows-v1.0.2-*.png`）。
 - **自动更新真实端到端**（非 Mock）：运行本地 v1.0.0 应用 → 自动检查 `https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json` 发现 v1.0.1 → 触发安装 → 下载进度 23%→73%→85%→100% → 安装 → 自动重启；重启后 `.app/Contents/Info.plist` 版本变为 `1.0.1`、`/api/health` 返回 `appVersion=1.0.1`、新版本自动检查写入 `state=uptodate`（v1.0.1）。
 - v1.0.1 隐藏按钮修复在真机设置页截图确认：无更新/无新版时仅显示「检查数据更新 / 检查应用更新」两个按钮。
 
 ## 7. 已知限制
 
 1. **签名**：macOS 使用 ad-hoc 签名（本地/内部分发可直接打开；外发需 Developer ID + notarization）；Windows 安装包未做 Authenticode 签名（SmartScreen 会提示未知发布者，正式分发前需配置证书）。
-2. **Windows 运行验证**：Windows 安装包由 CI（`windows-latest`）构建并发布成功（NSIS + `.sig`），但本次未在真实 Windows 机器上启动验证 UI/更新安装（WebView2 回退 hls.js 逻辑已按分支设计；建议首次使用在 Windows 上冒烟）。
+2. **Windows 验证范围**：已在 Windows 11 真机（X-Books）验证启动、首页/详情渲染、无边框与自定义窗口按钮、最大化/还原、内容服务 `/` 与 API，以及 v1.0.1 → v1.0.2 自动更新安装；尚未覆盖多版本 Windows / 多 DPI 缩放 / Windows 10 WebView2 缺失时的引导安装等场景。Windows 上视频 HLS 走 hls.js（真机详情页已实测出画）。
    - macOS 更新器会拒绝包含符号链接的启动路径（例如直接从 `/tmp` 运行会报 symlink 错误）；请从 `/Applications` 或普通目录运行。
 3. **数据更新范围**：增量更新仅覆盖 `data/**`；站点 JS/壳版本随应用更新；若端口 17865 被占用会顺延，origin 变化导致该次会话本地缓存不共享（单实例正常不触发）。
 4. **AI 质量**：取决于用户配置的 OpenAI 兼容服务；未配置 Key 时回退本地规则解析/模板。
