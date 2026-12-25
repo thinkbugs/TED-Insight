@@ -189,6 +189,15 @@ class Handler(SimpleHTTPRequestHandler):
             if not os.environ.get("TED_DESKTOP"):
                 return self._send_json(404, {"ok": False, "error": "desktop only"})
             from pipeline import desktop_sync as DS
+            if path.startswith("/api/desktop/window/") and method == "POST":
+                action = path.rsplit("/", 1)[-1]
+                if action not in ("drag", "minimize", "toggle-maximize", "close"):
+                    return self._send_json(400, {"ok": False, "error": "unknown window action"})
+                STATE.mkdir(parents=True, exist_ok=True)
+                tmp = STATE / "window-request.json.tmp"
+                tmp.write_text(json.dumps({"action": action, "at": time.time()}), encoding="utf-8")
+                os.replace(tmp, STATE / "window-request.json")
+                return self._send_json(200, {"ok": True, "action": action})
             if path == "/api/desktop/app/status" and method == "GET":
                 st = {}
                 try:
@@ -628,8 +637,20 @@ def _watch_parent() -> None:
     threading.Thread(target=loop, name="ted-parent-watch", daemon=True).start()
 
 
+def _win_clean_path(value) -> Path:
+    """Windows 扩展路径前缀与 http.server 的根路径拼接不兼容，统一还原为普通路径。"""
+    p = Path(value)
+    if os.name == "nt":
+        s = str(p)
+        if s.startswith("\\\\?\\UNC\\"):
+            p = Path("\\\\" + s[8:])
+        elif s.startswith("\\\\?\\"):
+            p = Path(s[4:])
+    return p
+
+
 def run_server(port: int = 8765, root: Path | str = ROOT, host: str = "127.0.0.1") -> None:
-    root = Path(root)
+    root = _win_clean_path(root)
     _watch_parent()
 
     def factory(*a, **kw):
@@ -655,19 +676,19 @@ if __name__ == "__main__":
     ap.add_argument("--overlay", default=os.environ.get("TED_OVERLAY_DIR") or None)
     a = ap.parse_args()
     if a.data:
-        DATA = Path(a.data)
+        DATA = _win_clean_path(a.data)
         os.environ["TED_DATA_DIR"] = str(DATA)
     if a.state:
-        STATE = Path(a.state)
+        STATE = _win_clean_path(a.state)
         STATE.mkdir(parents=True, exist_ok=True)
         os.environ["TED_STATE_DIR"] = str(STATE)
     else:
         STATE = DATA
     if a.overlay:
-        OVERLAY = Path(a.overlay)
+        OVERLAY = _win_clean_path(a.overlay)
         os.environ["TED_OVERLAY_DIR"] = str(OVERLAY)
     elif a.state:
         OVERLAY = STATE / "overlay"
         os.environ["TED_OVERLAY_DIR"] = str(OVERLAY)
-    root = Path(a.root) if a.root else ROOT
+    root = _win_clean_path(a.root) if a.root else ROOT
     run_server(port=a.port, root=root, host=a.host)

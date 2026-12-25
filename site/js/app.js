@@ -156,6 +156,39 @@ function bindChrome() {
   });
 }
 
+/** Windows 无边框窗口：自定义标题栏窗口按钮 + 顶栏拖拽（仅 URL 带 ?chrome=frameless 时启用） */
+function setupFramelessChrome() {
+  if (document.getElementById('winControls')) return;
+  document.body.classList.add('win-frameless');
+  const bar = document.createElement('div');
+  bar.id = 'winControls';
+  bar.className = 'win-controls';
+  bar.innerHTML = [
+    '<button type="button" data-win="minimize" aria-label="最小化" title="最小化">–</button>',
+    '<button type="button" data-win="toggle-maximize" aria-label="最大化 / 还原" title="最大化 / 还原">▢</button>',
+    '<button type="button" data-win="close" aria-label="关闭" title="关闭">✕</button>',
+  ].join('');
+  document.body.appendChild(bar);
+  const send = (action) => fetch(`/api/desktop/window/${action}`, { method: 'POST' }).catch(() => {});
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-win]');
+    if (b) send(b.dataset.win);
+  });
+  const topbar = document.getElementById('topbar');
+  const interactive = (t) => !!(t && t.closest && t.closest(
+    'a,button,input,select,textarea,label,[role="button"],.lang-toggle,.nav-search,.profile-chip,.win-controls'
+  ));
+  topbar?.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || interactive(e.target)) return;
+    if (document.querySelector('dialog[open]')) return;
+    send('drag');
+  });
+  topbar?.addEventListener('dblclick', (e) => {
+    if (interactive(e.target)) return;
+    send('toggle-maximize');
+  });
+}
+
 async function boot() {
   updateChrome();
   try {
@@ -168,6 +201,7 @@ async function boot() {
   }
   bindChrome();
   bindDialogs();
+  if (new URLSearchParams(location.search).get('chrome') === 'frameless') setupFramelessChrome();
   window.addEventListener('hashchange', renderRoute);
   if (!location.hash) location.hash = '#/home';
   await renderRoute();

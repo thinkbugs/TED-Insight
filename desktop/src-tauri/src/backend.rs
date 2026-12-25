@@ -41,14 +41,31 @@ impl Runtime {
     }
 }
 
+/// Windows 上 Tauri 的 resource_dir() 返回 `\\?\C:\...` 扩展路径；
+/// 传给 Python 静态服务时会与 `/` 混用导致目录判断失败（GET / 404），这里统一还原为普通路径。
+fn strip_verbatim(p: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = p.to_string_lossy();
+        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{}", rest));
+        }
+        if let Some(rest) = s.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    p
+}
+
 pub fn resolve_static_dir(app: &AppHandle) -> PathBuf {
     if let Ok(p) = std::env::var("TED_WEB_STATIC") {
-        let p = PathBuf::from(p);
+        let p = strip_verbatim(PathBuf::from(p));
         if p.join("index.html").is_file() {
             return p;
         }
     }
     if let Ok(res) = app.path().resource_dir() {
+        let res = strip_verbatim(res);
         for cand in [
             res.join("web-static"),
             res.join("web-static").join("desktop-web"),
@@ -72,22 +89,26 @@ pub fn resolve_static_dir(app: &AppHandle) -> PathBuf {
     }
     cands.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../dist/desktop-web"));
     for c in cands {
+        let c = strip_verbatim(c);
         if c.join("index.html").is_file() {
             return c;
         }
     }
-    app.path()
-        .resource_dir()
-        .map(|p| p.join("web-static"))
-        .unwrap_or_else(|_| PathBuf::from("web-static"))
+    strip_verbatim(
+        app.path()
+            .resource_dir()
+            .map(|p| p.join("web-static"))
+            .unwrap_or_else(|_| PathBuf::from("web-static")),
+    )
 }
 
 pub fn resolve_paths(app: &AppHandle) -> Paths {
-    let static_dir = resolve_static_dir(app);
-    let state_dir = app
-        .path()
-        .app_data_dir()
-        .unwrap_or_else(|_| std::env::temp_dir().join("com.tedinsight.desktop"));
+    let static_dir = strip_verbatim(resolve_static_dir(app));
+    let state_dir = strip_verbatim(
+        app.path()
+            .app_data_dir()
+            .unwrap_or_else(|_| std::env::temp_dir().join("com.tedinsight.desktop")),
+    );
     let overlay_dir = state_dir.join("overlay");
     let logs_dir = state_dir.join("logs");
     let _ = fs::create_dir_all(&overlay_dir);
@@ -103,12 +124,12 @@ pub fn seed_users_db(app: &AppHandle, state_dir: &Path) {
     }
     let mut cands: Vec<PathBuf> = Vec::new();
     if let Ok(res) = app.path().resource_dir() {
-        cands.push(res.join("backend").join("seed-users.db"));
+        cands.push(strip_verbatim(res).join("backend").join("seed-users.db"));
     }
     cands.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/seed-users.db"));
     for c in cands {
         if c.is_file() {
-            let _ = fs::copy(c, &target);
+            let _ = fs::copy(strip_verbatim(c), &target);
             break;
         }
     }
@@ -131,12 +152,12 @@ fn find_exe(app: &AppHandle) -> Option<PathBuf> {
         cands.push(PathBuf::from(p));
     }
     if let Ok(res) = app.path().resource_dir() {
-        cands.push(res.join("backend").join(exe_name));
+        cands.push(strip_verbatim(res).join("backend").join(exe_name));
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
-            cands.push(d.join("backend").join(exe_name));
-            cands.push(d.join(exe_name));
+            cands.push(strip_verbatim(d.to_path_buf()).join("backend").join(exe_name));
+            cands.push(strip_verbatim(d.to_path_buf()).join(exe_name));
         }
     }
     cands.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../backend-dist").join(exe_name));

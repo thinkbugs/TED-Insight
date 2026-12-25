@@ -1,6 +1,6 @@
 [package]
 name = "ted-insight-desktop"
-version = "1.0.1"
+version = "1.0.2"
 description = "TED Insight — 精读 · 演讲 · 思考（桌面版）"
 authors = ["TED Insight"]
 edition = "2021"

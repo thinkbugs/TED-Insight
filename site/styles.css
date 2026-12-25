@@ -1055,3 +1055,17 @@ ul,ol{margin:0;padding:0;list-style:none}
   .auth-wall{padding:24px 18px;margin:14px 0 24px}
   .auth-wall-actions .btn{flex:1}
 }
+
+/* ============================ Windows 无边框窗口自定义标题栏 ============================ */
+body.win-frameless .topbar{user-select:none;-webkit-user-select:none}
+body.win-frameless .topbar-inner{padding-right:126px}
+.win-controls{position:fixed;top:0;right:0;height:68px;display:flex;align-items:center;z-index:1000;padding-right:4px}
+.win-controls button{width:38px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:14px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.win-controls button:hover{background:rgba(255,255,255,.12);color:#fff}
+.win-controls button[data-win="close"]:hover{background:#e81123;color:#fff}
+@media (max-width: 1240px){
+  body.win-frameless .topbar-inner{gap:14px}
+  body.win-frameless .brand-sub{display:none}
+  body.win-frameless .nav-search{width:150px}
+  body.win-frameless .nav-search:focus-within{width:200px}
+}

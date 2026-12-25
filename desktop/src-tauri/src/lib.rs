@@ -10,9 +10,11 @@ use std::thread;
 use std::time::Duration;
 
 use backend::{Paths, Runtime};
+#[cfg(target_os = "macos")]
 use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
+#[cfg(target_os = "macos")]
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let reload = MenuItemBuilder::with_id("reload", "重新加载")
         .accelerator("CmdOrCtrl+R")
@@ -78,6 +80,42 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             .item(&window_menu)
             .build()
     }
+}
+
+/// 前端自定义无边框窗口控制：轮询 `state_dir/window-request.json` 并执行拖拽/最小化/最大化/关闭
+fn spawn_window_request_poller(window: tauri::WebviewWindow, state_dir: std::path::PathBuf) {
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_millis(70));
+        let req = state_dir.join("window-request.json");
+        let txt = match fs::read_to_string(&req) {
+            Ok(t) => t,
+            Err(_) => continue,
+        };
+        let _ = fs::remove_file(&req);
+        let action = serde_json::from_str::<serde_json::Value>(&txt)
+            .ok()
+            .and_then(|v| v.get("action").and_then(|a| a.as_str()).map(|s| s.to_string()))
+            .unwrap_or_default();
+        match action.as_str() {
+            "drag" => {
+                let _ = window.start_dragging();
+            }
+            "minimize" => {
+                let _ = window.minimize();
+            }
+            "toggle-maximize" => {
+                if window.is_maximized().unwrap_or(false) {
+                    let _ = window.unmaximize();
+                } else {
+                    let _ = window.maximize();
+                }
+            }
+            "close" => {
+                let _ = window.close();
+            }
+            _ => {}
+        }
+    });
 }
 
 fn read_window_state(state_dir: &std::path::Path) -> Option<(f64, f64, f64, f64)> {
@@ -186,22 +224,35 @@ pub fn run() {
             });
             app.manage(runtime.clone());
 
-            // 2) 原生菜单
-            let menu = build_menu(&handle)?;
-            app.set_menu(menu)?;
+            // 2) 原生菜单：仅 macOS 保留应用菜单（Windows 使用无边框无菜单 + 前端自定义窗口按钮）
+            #[cfg(target_os = "macos")]
+            {
+                let menu = build_menu(&handle)?;
+                app.set_menu(menu)?;
+            }
 
             // 3) 主窗口（记忆尺寸/位置 + 深色底色避免白闪）
-            let url: tauri::Url = format!("http://127.0.0.1:{port}/").parse()?;
+            let frameless = cfg!(target_os = "windows") && mode == "backend";
+            let page = if frameless {
+                format!("http://127.0.0.1:{port}/?chrome=frameless")
+            } else {
+                format!("http://127.0.0.1:{port}/")
+            };
+            let url: tauri::Url = page.parse()?;
             let (w, h, x, y) = read_window_state(&paths.state_dir).unwrap_or((1440.0, 920.0, -1.0, -1.0));
             let mut wb = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title("TED Insight")
                 .inner_size(w, h)
                 .min_inner_size(1060.0, 680.0)
                 .background_color(tauri::window::Color(5, 5, 6, 255));
+            if frameless {
+                wb = wb.decorations(false);
+            }
             if x >= 0.0 && y >= 0.0 {
                 wb = wb.position(x, y);
             }
             let window = wb.build()?;
+            spawn_window_request_poller(window.clone(), paths.state_dir.clone());
             let wsave = window.clone();
             let state_dir_c = paths.state_dir.clone();
             window.on_window_event(move |event| {
@@ -209,6 +260,9 @@ pub fn run() {
                     event,
                     tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
                 ) {
+                    if wsave.is_maximized().unwrap_or(false) {
+                        return;
+                    }
                     if let (Ok(sz), Ok(pos)) = (wsave.inner_size(), wsave.outer_position()) {
                         let sf = wsave.scale_factor().unwrap_or(1.0);
                         let v = serde_json::json!({
