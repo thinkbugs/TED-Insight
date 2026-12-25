@@ -134,3 +134,23 @@
 - [x] **跨平台规划**：Windows 用 `build:win`（NSIS + MSI，WebView2 + hls.js 回退）；Linux `build:linux`（AppImage/deb）；`.github/workflows/desktop-build.yml` 三平台 CI；签名/公证/自动更新/本地服务接入路线写入 `desktop/README.md`
 - [x] **验证**：静态服务端点全通过；Chrome headless 首页渲染；真实 `.app` WKWebView 探针通过（首页 7772 场、详情页、原生 HLS `readyState=4` / `currentTime=6.08s`、双语字幕、跨启动持久化 + 续播 49.03s）；窗口截图；`codesign --verify`、`hdiutil verify` 通过
 - [x] **交付**：`dist/TED-Insight-macOS-arm64-1.0.0.dmg` + `desktop/README.md` + CI workflow
+
+## v4.1 · Desktop 完整能力版 + 数据增量更新 + 自动更新 + Windows 打包（已完成）
+
+- [x] **完整能力接入（方案 A）**：PyInstaller 打包 Python 后端 sidecar（`desktop/scripts/build-sidecar.py`，~10MB）随 Tauri 应用分发；Rust 启动时选端口、拉起、健康检查、失败静态降级；父进程看门狗防止孤儿进程；首次启动复制 5 个测试账号种子库
+- [x] **后端路径解耦**：`pipeline/auth.py` / `insight.py` / `thumbs.py` / `desktop_sync.py` / `server.py` 支持 `TED_DATA_DIR` / `TED_STATE_DIR` / `TED_OVERLAY_DIR`；静态文件与 API 均覆盖层优先；桌面静态包保留动态后端探测
+- [x] **前端完整模式与桌面更新卡片**：`api.js` 记录 health 信息并新增 desktop API；`me.js` 设置页「桌面端：应用与数据更新」卡片（数据/应用检查、下载应用、进度与刷新）；启动后台检查数据更新并 Toast 提示；`app.js` 启动探测
+- [x] **数据增量更新**：`export_static.py --desktop` 生成 `data/update-manifest.json`（7783 文件/451KB）并稳定 `insight.generatedAt`；`pipeline/desktop_sync.py` 差异计划/并发下载/哈希校验/覆盖层写入/裁剪回退/缓存失效；`/api/desktop/update/{check,apply,status}`；Mock 远端验证 2 文件 3.45MB 精确增量、幂等与回退
+- [x] **应用自动更新**：`tauri-plugin-updater` + `tauri-plugin-dialog` + `tauri-plugin-single-instance`；GitHub Releases `latest.json` 端点；minisign 密钥对（公钥入库，私钥本机 + CI Secrets）；原生更新对话框、菜单项、设置页文件桥（`app-request.json`/`app-status.json`）、下载进度、重启前停止 sidecar
+- [x] **GitHub Pages 数据同步**：更新 `thinkbugs.github.io` 的 `TED-Insight/`（桌面更新 UI、HLS 标签、确定性时间戳、`update-manifest.json`），线上清单与桌面内置数据哈希一致
+- [x] **发布仓库与 CI**：源码推送 `thinkbugs/TED-Insight`，tag `v1.0.0` 触发 `Desktop Release`（`macos-15` arm64 + `windows-latest` x64），自动生成 `latest.json` 并创建 GitHub Release；Linux 任务按需求移除
+- [x] **体验打磨**：窗口尺寸/位置记忆、深色窗口底色防白闪、单实例聚焦、跨平台中文菜单（编辑/显示/窗口/检查更新/退出）、AI 与静态降级状态提示、桌面版版本/数据版本/覆盖层展示
+- [x] **验证**：`cargo test` 4/4；真实 `.app` WKWebView 两阶段探针通过（完整后端 + 种子账号登录 + AI 四接口 + 原生 HLS + 数据检查 + 登录持久化 + 设置页更新卡片 + 截图）；数据增量 Mock 端到端与 UI 应用通过；父进程看门狗通过
+- [x] **交付**：`dist/TED-Insight-macOS-arm64-1.0.0.dmg`、`.app.tar.gz(.sig)`、GitHub Release `v1.0.0`（macOS + Windows）、`desktop/README.md`
+
+## 下一步
+
+- [ ] 正式签名与公证（Apple Developer ID + notarization；Windows Authenticode）
+- [ ] Windows 实机安装/更新冒烟（CI 产物）
+- [ ] Linux 版本（AppImage/deb，按需）
+- [ ] 数据更新支持差量按需拉取（当前按单个 talk 文件替换已足够轻量）

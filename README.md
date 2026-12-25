@@ -362,24 +362,34 @@ ted-player/
 
 ---
 
-## 9. Desktop 版（v4.0 · Tauri 2 · macOS Apple Silicon，Windows / Linux 同源规划）
+---
 
-Tauri 2（Rust 后端 + 系统 WebView）桌面客户端，与 Web 静态版共用前端与离线数据包（7772 场 / 332MB，内嵌本地认知解析），不打包 Chromium / Node：Rust 二进制仅 3MB，整包主要是内容数据。
+## 9. Desktop 完整版（v4.1 · Tauri 2 · macOS arm64 / Windows x64）
 
-- **交付 DMG**：`dist/TED-Insight-macOS-arm64-1.0.0.dmg`（221MB，SHA-256 `487d82dcd731050447e266a6fb322892be4676422fb071f512ac9466bd552b9d`；内含 `.app` + Applications 快捷方式；ad-hoc 签名，本机可直接运行）
-- **工程目录**：`desktop/`（架构、跨平台矩阵、签名/更新规划与验证记录见 [`desktop/README.md`](desktop/README.md)）
-- **架构**
-  - 静态 Web 核心：`tools/export_static.py` 导出到 `dist/desktop-web`（与 GitHub Pages / Android 同一份数据）；macOS WKWebView 优先原生 HLS，Chrome / WebView2 走 hls.js。
-  - Tauri Rust 壳：`src-tauri/src/server.rs` 仅监听 `127.0.0.1:17865`（被占用则顺延）的静态内容服务；`src-tauri/src/lib.rs` 创建 1440×920 窗口 + 跨平台中文菜单（编辑快捷键 / 全屏 / 重载 / 退出），数据打包到应用 `Contents/Resources/web-static`。
-  - 固定本地端口 origin 保证 localStorage 偏好 / 播放进度 / 收藏跨启动保留。
-- **跨平台规划**
-  - **Windows**：同一套 Rust + Web 代码；WebView2 不支持原生 HLS → 前端自动改用 hls.js；`npm run build:win` 输出 NSIS + MSI；菜单非 macOS 分支为 文件 / 编辑 / 显示 / 窗口。
-  - **Linux**：`npm run build:linux` 输出 AppImage / deb。
-  - **CI**：`.github/workflows/desktop-build.yml` 已配置 macOS / Windows / Linux 三矩阵自动构建与产物上传。
-  - **分发与更新**：macOS Developer ID + notarytool 公证、Windows Authenticode 证书；后续接入 `tauri-plugin-updater` + GitHub Releases。
-  - **完整能力**：当前为静态内容包（账号登录 / AI / 工坊入口有清晰提示）；后续由 Rust 端拉起或探测本地 Python 服务，或接云 API + 账号同步。
-- **验证（macOS 27.3.1 arm64 实机）**
-  - `cargo test` 3/3；静态服务端点（首页 / index.json 7772 场 / 单场 talk / JS MIME / hls.js、Range 206、路径穿越 403、404）全部符合预期；Chrome headless 渲染首页正常。
-  - 真实 `.app` WKWebView 自动探针（`desktop/scripts/smoke-macos.sh`）：首页 7772 场与 126 个讲次链接加载；详情页「学校扼杀创造力」；原生 HLS 起播（`canPlayHls=maybe`、`video_source=hls.ted.com/talks/66.m3u8`、`readyState=4`、6 秒后 `currentTime=6.08s`、`error=none`）；双语字幕同步与「在线 HLS · 原生」标签；跨启动 localStorage 持久化 + 自动续播（49.03s）。
-  - 窗口截图确认原生标题栏与真实 WKWebView 播放画面；`codesign --verify --deep --strict` 通过（ad-hoc）；DMG `hdiutil verify` 通过。
-- **当前限制**：静态模式（无登录 / AI / 工坊 / 云同步）；视频与 YouTube 需联网；ad-hoc 签名外发需公证；Windows / Linux 未在实机构建验证（命令与 CI 已就绪）；单实例未强锁（Windows 后续加 `tauri-plugin-single-instance`）；端口被占用顺延时 localStorage origin 会变化（单实例正常使用不触发）。
+Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力版**：随包内置 Python sidecar 本地服务（账号体系、AI 深度解析、演讲稿工坊、趋势 AI、数据增量更新），内容数据为 7772 场 TED 演讲静态包（332MB，内嵌本地认知解析）。不再打包 Chromium / Node。
+
+- **源码仓库**：https://github.com/thinkbugs/TED-Insight
+- **自动更新源（GitHub Releases）**：https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json
+- **本地产物**：`dist/TED-Insight-macOS-arm64-1.0.0.dmg`、`dist/TED-Insight-macOS-arm64-1.0.0.app.tar.gz`（+ `.sig`，Tauri updater 签名产物）
+- **工程目录**：`desktop/`（完整架构、构建、签名与验证见 [`desktop/README.md`](desktop/README.md)）
+
+### 架构（方案 A：完整能力接入）
+- **Tauri Rust 壳**：`backend.rs` 选取本地端口（17865 起）并拉起内置 sidecar（PyInstaller 单文件 ~10MB；开发模式回退系统 `python3 server.py`）；`lib.rs` 创建 1440×920 窗口（记忆尺寸/位置、深色底）、跨平台中文菜单、单实例、后端意外退出时同端口接管为静态服务并热刷新；`updater.rs` 负责 GitHub Releases 应用更新（原生对话框 + 设置页文件桥）。
+- **完整本地后端**：`server.py` + `pipeline/*` 打包进 sidecar，`TED_DATA_DIR` 指向内置内容、`TED_STATE_DIR` 指向可写应用数据目录（`users.db`、`overlay/`、`insights/`、缓存与日志）；首次启动复制含 5 个测试账号的种子库；`TED_OVERLAY_DIR` 让数据读取与静态文件服务都优先覆盖层。
+- **前端**：桌面包保留 `__TED_STATIC__ = false`，启动探测 `/api/health`：后端可用 → 登录/同步/AI/工坊完整模式；不可用 → 自动降级静态模式。设置页新增「桌面端：应用与数据更新」卡片，启动后静默检查数据更新并 Toast 提示。
+- **数据增量更新**：`tools/export_static.py` 生成 `data/update-manifest.json`（7783 文件 size + sha256 前缀，451KB）并将 `insight.generatedAt` 稳定为 0；`pipeline/desktop_sync.py` 比对内置/远端清单，只下载变更文件到覆盖层（8 并发、校验、原子替换、失败重试），支持过期覆盖裁剪与内存缓存热刷新；实测 2 个文件变更（3.3MB）精确增量同步。
+- **自动更新**：`tauri-plugin-updater` + GitHub Releases `latest.json`；`bundle.createUpdaterArtifacts: true` 产出签名 `.app.tar.gz` / Windows NSIS `.exe`；macOS 菜单与设置页均可触发（原生对话框 / 进度状态 / 自动重启）；私钥仅保存在本机 `~/.config/ted-insight` 与仓库 Secrets，公钥写入 `tauri.conf.json`。
+- **跨平台**：`macos-15`（arm64）与 `windows-latest`（x64）由 `.github/workflows/desktop-build.yml` 自动构建、生成 `latest.json` 并发布 GitHub Release；Windows 使用 WebView2 + hls.js 回退、NSIS 安装包（SimpChinese/English，currentUser）；菜单非 macOS 分支为 文件/编辑/显示/窗口。Linux 按需求暂不交付。
+
+### 验证（macOS 27.3.1 arm64 实机）
+- `cargo test` 4/4；Python 测试 32/32；Web 引擎单测 15/15。
+- 真实 `.app` WKWebView 探针（`phase=1`）：`desktop=true`、`data_version=2.1.0`、首页 7772 场；种子账号 `lin.zhiyuan@ted-insight.test` 登录成功（林知远）、`/api/auth/me`、`/api/user/data` 读写成功；Mock OpenAI 下 `/api/ai/test`、`/api/insight/66`（engine=ai）、`/api/speech`（engine=ai）、`/api/trends/ai`（engine=ai）全部通过；原生 HLS 起播（`readyState=4`、`source=hls.ted.com/talks/66.m3u8`、`error=none`、字幕随播放推进）；数据检查与云端一致（0 变更）。
+- 二次启动（`phase=2`）：Cookie 登录态保持（`chip_name=林知远`）；设置页桌面更新卡片显示 `v1.0.0` / 数据 `v2.1.0` / 覆盖层状态；检查数据更新提示「发现更新：2 个文件变更 · 约 3.3 MB」，点击应用后覆盖层写入 `data/index.json`、`data/talks/66.json` 并热刷新为更新内容；检查应用更新提示 GitHub Releases 通道（正式发布后为「已是最新」）。
+- 数据增量算法（Mock 远端）：7783 文件中仅下载 2 个变更（3.45MB）；二次检查 0 变更；远端回退时裁剪 2 个覆盖文件恢复内置版本。
+- 父进程看门狗：强杀应用后 sidecar 2 秒内自动退出、端口释放。
+- 发布：GitHub Release `v1.0.0` 由 CI 产出 macOS DMG/app.tar.gz、Windows NSIS 安装包与 `latest.json`（详见仓库 [Releases](https://github.com/thinkbugs/TED-Insight/releases)）。
+
+### 当前限制
+- 应用分发为内部/测试级签名：macOS ad-hoc（外发需 Developer ID + 公证）、Windows 未做 Authenticode；Windows 构建产物由 CI 产出，本地未实机启动验证。
+- 数据增量更新仅覆盖 `data/**`；前端/壳更新随应用版本发布。
+- 视频（HLS / YouTube）需联网；AI 质量取决于用户配置的 OpenAI 兼容 Key；未配置时回退本地规则解析。
