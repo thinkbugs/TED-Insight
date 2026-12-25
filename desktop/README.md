@@ -10,10 +10,15 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 源码仓库：`https://github.com/thinkbugs/TED-Insight`
 正式发布页：`https://github.com/thinkbugs/TED-Insight/releases`
 
-**本地构建产物（macOS arm64，v1.0.0）**
-- `dist/TED-Insight-macOS-arm64-1.0.0.dmg` · 222MB · sha256 `a913a8fc76f9e60afa118aa644e419d7e59b96e6c6d73aa4ab92e62f15c67291`
-- `dist/TED-Insight-macOS-arm64-1.0.0.app.tar.gz` · 109MB · sha256 `efdd4891f9017ace0b200c1d9d95103b44230379e439cca1a04013c6f28f5975`（+ `.sig`）
-- 发布资产以 GitHub Release 为准（含 macOS DMG/app.tar.gz、Windows NSIS 安装包、`latest.json`）。
+**本地构建产物（macOS arm64，v1.0.1）**
+- `dist/TED-Insight-macOS-arm64-1.0.1.dmg` · 233MB · sha256 `4af2fc9552c821273c6ba8170fd599ce97e27976e363147583532e4939154e0f`
+- `dist/TED-Insight-macOS-arm64-1.0.1.app.tar.gz` · 109MB · sha256 `1442b125d2dd5631c76166999dea7c50d04de0f28fc59b043a4230b20d1348b8`（+ `.sig`）
+- **GitHub Releases 最新版本 v1.0.1**（`latest.json` 已指向 v1.0.1）：
+  - `TED-Insight-macOS-arm64-1.0.1.dmg`（212MB，CI 构建）
+  - `TED-Insight-macOS-arm64-1.0.1.app.tar.gz`（+ `.sig`，Tauri 更新包）
+  - `TED-Insight-Windows-x64-1.0.1-setup.exe`（65MB，NSIS 安装包）+ `.sig`（本地 `dist/` 已归档，sha256 `abe14fe41976c5d737dcd875c8b2d3067cfcf53c99810fbd9cbb4a3d3656ae1e`）
+  - `latest.json`（平台清单 `darwin-aarch64` / `windows-x86_64`）
+- v1.0.1 修复：`[hidden]{display:none !important}`，桌面更新卡片在无更新时不再显示「下载并应用更新 / 下载并安装新版本」按钮。
 
 ---
 
@@ -193,14 +198,17 @@ CI（`.github/workflows/desktop-build.yml`）：
 
 **健壮性与发布**
 - 父进程看门狗：强制结束 `.app` 后 2 秒内 sidecar 自动退出，端口 17865 释放。
-- 本地构建：`.app` 349MB（含 332MB 内容包 + 10MB sidecar）；`TED-Insight-macOS-arm64-1.0.0.dmg`（222MB，sha256 `a913a8fc76f9e60afa118aa644e419d7e59b96e6c6d73aa4ab92e62f15c67291`）、`.app.tar.gz`（109MB）+ `.sig`；`codesign --verify --deep --strict` 通过。
+- 本地构建：`.app` 349MB（含 332MB 内容包 + 10MB sidecar）；`TED-Insight-macOS-arm64-1.0.1.dmg`（233MB，sha256 `4af2fc9552c821273c6ba8170fd599ce97e27976e363147583532e4939154e0f`）、`.app.tar.gz`（109MB，sha256 `1442b125d2dd5631c76166999dea7c50d04de0f28fc59b043a4230b20d1348b8`）+ `.sig`；`codesign --verify --deep --strict` 通过。
 - GitHub Pages：更新后的 `TED-Insight/data/update-manifest.json`（451KB）与桌面内置清单一致（`data/talks/66.json` 大小 71860 / sha256 前缀 `87890f3d58ee69cf` 一致）。
-- GitHub Actions `Desktop Release`：tag `v1.0.0` 触发 macOS arm64 + Windows x64 构建；Windows 安装包与 `latest.json` 随 Release 发布（见 https://github.com/thinkbugs/TED-Insight/releases ）。
+- GitHub Actions `Desktop Release`：`v1.0.0`、`v1.0.1` 均由 macOS arm64 + Windows x64 构建成功并发布 Release（见 https://github.com/thinkbugs/TED-Insight/releases ）；Windows 任务产出 65MB NSIS 安装包 + `.sig`。
+- **自动更新真实端到端**（非 Mock）：运行本地 v1.0.0 应用 → 自动检查 `https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json` 发现 v1.0.1 → 触发安装 → 下载进度 23%→73%→85%→100% → 安装 → 自动重启；重启后 `.app/Contents/Info.plist` 版本变为 `1.0.1`、`/api/health` 返回 `appVersion=1.0.1`、新版本自动检查写入 `state=uptodate`（v1.0.1）。
+- v1.0.1 隐藏按钮修复在真机设置页截图确认：无更新/无新版时仅显示「检查数据更新 / 检查应用更新」两个按钮。
 
 ## 7. 已知限制
 
 1. **签名**：macOS 使用 ad-hoc 签名（本地/内部分发可直接打开；外发需 Developer ID + notarization）；Windows 安装包未做 Authenticode 签名（SmartScreen 会提示未知发布者，正式分发前需配置证书）。
-2. **Windows 运行验证**：Windows 安装包由 CI 构建并发布，但本次未在真实 Windows 机器上启动验证 UI/更新安装（WebView2 回退 hls.js 逻辑已按分支设计；建议首次使用在 Windows 上冒烟）。
+2. **Windows 运行验证**：Windows 安装包由 CI（`windows-latest`）构建并发布成功（NSIS + `.sig`），但本次未在真实 Windows 机器上启动验证 UI/更新安装（WebView2 回退 hls.js 逻辑已按分支设计；建议首次使用在 Windows 上冒烟）。
+   - macOS 更新器会拒绝包含符号链接的启动路径（例如直接从 `/tmp` 运行会报 symlink 错误）；请从 `/Applications` 或普通目录运行。
 3. **数据更新范围**：增量更新仅覆盖 `data/**`；站点 JS/壳版本随应用更新；若端口 17865 被占用会顺延，origin 变化导致该次会话本地缓存不共享（单实例正常不触发）。
 4. **AI 质量**：取决于用户配置的 OpenAI 兼容服务；未配置 Key 时回退本地规则解析/模板。
 5. **内容限制**：视频走在线 HLS / YouTube，需联网；1065 场无字幕 talk 仍仅视频可播；本地规则解析为启发式，不等同于 LLM 深度分析。

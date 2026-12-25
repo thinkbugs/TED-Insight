@@ -154,3 +154,11 @@
 - [ ] Windows 实机安装/更新冒烟（CI 产物）
 - [ ] Linux 版本（AppImage/deb，按需）
 - [ ] 数据更新支持差量按需拉取（当前按单个 talk 文件替换已足够轻量）
+
+## v4.2 · 桌面版发布与自动更新实测（v1.0.1，已完成）
+
+- [x] GitHub Release `v1.0.0`、`v1.0.1` 发布：macOS arm64 DMG / `.app.tar.gz(.sig)`、Windows x64 NSIS 安装包（65MB）/ `.sig`、`latest.json`
+- [x] CI 修复：macOS runner 迁移 `macos-15`（`macos-14` 已退役）；Windows sidecar 构建 UTF-8 输出与 `tauri.cmd` shell 调用修复
+- [x] 真实自动更新端到端：v1.0.0 应用检测 GitHub Releases v1.0.1 → 下载进度 → 验签安装 → 自动重启 → `Info.plist`/`/api/health` 均为 1.0.1，自动检查 `uptodate`
+- [x] v1.0.1 体验修复：`[hidden]{display:none !important}` 修复桌面更新卡片按钮未隐藏；隐藏按钮在无更新/无新版时正确收起
+- [x] 本地产物归档：`dist/TED-Insight-macOS-arm64-1.0.1.dmg`（sha256 `4af2fc95…`）、`.app.tar.gz(.sig)`、`TED-Insight-Windows-x64-1.0.1-setup.exe`（sha256 `abe14fe4…`）、`latest.json`
