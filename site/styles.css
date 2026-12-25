@@ -138,6 +138,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-2);font-weight:700}
 
 /* ============================ Buttons / badges / chips ============================ */
+[hidden]{display:none !important}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 18px;border-radius:99px;
   border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--fg);font-weight:600;font-size:13.5px;

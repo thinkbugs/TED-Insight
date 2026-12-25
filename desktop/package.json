@@ -1,7 +1,7 @@
 {
   "name": "ted-insight-desktop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TED Insight 桌面版（Tauri 2 · macOS / Windows / Linux 共用一套壳与静态内容）",
   "scripts": {
     "tauri": "tauri",
