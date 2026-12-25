@@ -1,19 +1,17 @@
 {
-  "name": "ted-insight-desktop",
+  "name": "ted-player",
   "private": true,
-  "version": "1.0.1",
-  "description": "TED Insight 桌面版（Tauri 2 · macOS / Windows / Linux 共用一套壳与静态内容）",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "TED Insight — 全站 TED 精读、认知架构、演讲工坊与趋势洞察（本地优先）",
   "scripts": {
-    "tauri": "tauri",
-    "dev": "tauri dev",
-    "build": "tauri build",
-    "build:sidecar": "node scripts/build-sidecar.mjs",
-    "build:mac": "npm run build:sidecar && node scripts/tauri-build.mjs --bundles app && bash scripts/make-dmg.sh",
-    "build:win": "npm run build:sidecar && node scripts/tauri-build.mjs --bundles nsis",
-    "build:linux": "npm run build:sidecar && node scripts/tauri-build.mjs --bundles appimage,deb",
-    "icon": "tauri icon assets/app-icon.png"
-  },
-  "devDependencies": {
-    "@tauri-apps/cli": "^2.13.1"
+    "test": "node --test tests/engine.test.mjs",
+    "test:ui": "node tests/ui_smoke.mjs",
+    "test:site": "node tests/site_smoke.mjs",
+    "desktop:export": "python3 tools/export_static.py --out dist/desktop-web",
+    "desktop:dev": "npm --prefix desktop run dev",
+    "desktop:build:mac": "npm --prefix desktop run build:mac",
+    "desktop:build:win": "npm --prefix desktop run build:win",
+    "desktop:build:linux": "npm --prefix desktop run build:linux"
   }
 }
