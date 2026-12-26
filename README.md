@@ -1,6 +1,6 @@
 # TED Insight — 精读 · 演讲 · 思考平台（v2）
 
-> v2 专业站点（`/`）：首页 / 发现 / 详情 / 趋势洞察 / 演讲工坊 / 用户中心；Apple TV 风格深色影院体验；**全站 7772 场中英双语标题（100%）** 与封面；AI 深度解析（核心观点 → 认知架构 → 价值模型 → 思维链路 → 演讲模型）与 AI 演讲稿生成；**本地账号登录 + 完整用户资料 + 云端同步（本机 SQLite）**；**所有有字幕的 talk 均已具备中文字幕**。旧版精读播放器保留在 `/web/index.html`。
+> v2 专业站点（`/`）：首页 / 发现 / 详情 / 趋势洞察 / 演讲工坊 / **英语工坊 English Lab** / 用户中心；Apple TV 风格深色影院体验；**全站 7772 场中英双语标题（100%）** 与封面；AI 深度解析（核心观点 → 认知架构 → 价值模型 → 思维链路 → 演讲模型）、**英语工坊**（以每场讲稿为枢纽的精读工作台 / 词汇图谱 / 思维表达桥 / AI 教练 / 英文创作）与 AI 演讲稿生成；**本地账号登录 + 完整用户资料 + 云端同步（本机 SQLite）**；**所有有字幕的 talk 均已具备中文字幕**。旧版精读播放器保留在 `/web/index.html`。
 
 两个痛点出发：
 
@@ -46,9 +46,10 @@ python3 -m pipeline.cli batch --all --limit 0 --jobs 24  # 全量（已入库自
 |---|---|---|
 | 首页 | `#/home` | 电影感 Hero 轮播（6 场本周精选）· 全站数据条 · 今日一场 + 编辑视角 · 继续学习 · 7 个主题合集横滑（演讲范本/英语精读/AI 与未来/思维与认知/气候与地球/领导力与表达/TED-Ed）· 按主题探索 · 升温主题 · 值得追踪的讲者 |
 | 发现 | `#/discover` | 全站 7772 场搜索（标题/中英简介/讲者/主题，英文词边界精确匹配）· 20 主分类 + 273 子主题筛选 · 仅中文字幕 / 短视频≤6min / 经典必看 · 5 种排序 · 加载更多 · 合集筛选 |
-| 详情 | `#/talk/{id}` | 本地 mp4 / 在线 HLS / YouTube iframe 三种播放源；封面 poster + 大播放按钮；字幕层 + 自定义控制；**核心观点阐述**（一句话核心 / 论点 / 阐述 / 3-4 要点 / 关键问题 / 为什么值得看 / 关键词）；**七个穿透标签**（新顺序）：**思维链路**（默认）→ **深度分析** → **认知架构 L1–L5** → **价值模型**（从「自我」出发沿关系 → 生存 → 组织 → 社会 → 环境层层展开：价值原点 + 同心圆 + 每层价值链节点/解决什么问题/创造什么价值/相关利益方 + 价值传导 + 张力与取舍 + 落地建议；节点证据可点击跳转原句；支持一键 **AI 生成/重新生成**，静态版内置本地规则结果）→ **演讲模型** → **逐句精读**（点词查义/收藏句子/字幕搜索/跳转）→ **关联延伸**；右上角「经典精读模式」按钮直接切换到逐句精读 Tab（不再跳旧站）；缺失中文字幕时提供一键生成（`POST /api/translate/{id}`） |
+| 详情 | `#/talk/{id}` | 本地 mp4 / 在线 HLS / YouTube iframe 三种播放源；封面 poster + 大播放按钮；字幕层 + 自定义控制；**核心观点阐述**（一句话核心 / 论点 / 阐述 / 3-4 要点 / 关键问题 / 为什么值得看 / 关键词）；**七个穿透标签**（新顺序）：**思维链路**（默认）→ **深度分析** → **认知架构 L1–L5** → **价值模型**（从「自我」出发沿关系 → 生存 → 组织 → 社会 → 环境层层展开：价值原点 + 同心圆 + 每层价值链节点/解决什么问题/创造什么价值/相关利益方 + 价值传导 + 张力与取舍 + 落地建议；节点证据可点击跳转原句；支持一键 **AI 生成/重新生成**，静态版内置本地规则结果）→ **演讲模型** → **逐句精读**（点词查义/收藏句子/字幕搜索/跳转）→ **关联延伸**；右上角新增「英语工坊」入口与「经典精读模式」按钮（切换逐句精读 Tab，不再跳旧站）；逐句精读支持点击任意英文词查词（音标/释义/加入生词本）与点击句子跳转原声；缺失中文字幕时提供一键生成（`POST /api/translate/{id}`） |
 | 趋势洞察 | `#/trends` | 5 项站点指标 · 关键信号 · 本地趋势简报 + 一键 AI 趋势研判 · 升温最快主题榜（近两年占比/热度倍数）· 分类版图 · 年度发布分布 · 主题热度地图 · 高频讲者 · 近期新演讲 |
 | 演讲工坊 | `#/studio` | 主题/目标/受众/时长/语调/语言/参考演讲模型 → 生成演讲稿（开场/小节/收束/表达提示/修辞技巧/大纲）· 概览/逐字稿结构 · 保存我的演讲稿 · 复制/下载 Markdown |
+| 英语工坊 | `#/english` | 头部「演讲工坊」右侧一级入口；以任意一场 TED 讲稿为枢纽：**精读工作台**（逐句双语、任意英文词查词、点击句子跳转原声、紧凑 HLS/mp4 播放器、搜索/中文/核心句筛选）、**词汇图谱**（高频/学术/价值词卡、原句上下文、高频搭配、句式框架、同族词、词缀拆解、Cloze 自测）、**思维表达桥**（思维链路 → 英语表达动作 / 价值模型 → 英语价值表达 / 语篇结构时间分配 / 演讲模型修辞）、**AI 教练**（AI 英语精读包：词汇深讲/词块/句式/逻辑表达桥/口语提示/写作框架/练习/计划，按账号持久化）、**英文创作**（英文演讲稿 / 观点短文 / 摘要笔记 / 社交帖：本地结构模板 + AI 生成，可复制/下载/保存草稿）；支持演讲搜索切换，静态版可用全部本地能力 |
 | 用户中心 | `#/me` | **需要登录**：未登录只显示登录/注册引导页（不渲染任何资料、设置或数据 Tab）；登录后 8 个 Tab：**个人资料**（头像 emoji/颜色、昵称、学习目标、简介、英语水平、每日目标、兴趣主题、完整度）· 学习记录 · 收藏 · 生词本 · 我的演讲稿 · **偏好与 AI**（AI 配置/双语标题/播放速度，所有设置统一收口于此）· **账号与安全**（账号信息、修改密码、退出登录、同步状态）· 数据（导入/导出/清空） |
 
 **全局能力**
@@ -60,6 +61,8 @@ python3 -m pipeline.cli batch --all --limit 0 --jobs 24  # 全量（已入库自
 ### 2.2 AI 解析数据结构（`GET/POST /api/insight/{id}`）
 
 `core`（核心观点）· `cognitive.layers`（L1 现象 → L2 概念 → L3 论证 → L4 模型 → L5 应用）· `valueModel`（价值模型：`origin` 价值原点 / `summary` / `layers`（自我 → 关系 → 生存 → 组织 → 社会 → 环境，每层含 `problem` 解决什么问题、`value` 创造什么价值、`stakeholders` 相关的人与群体、`nodes` 价值链节点且证据节点带 `timeMs/quote` 可跳转原句）/ `links` 价值传导 / `problems` / `tensions` 价值张力与取舍 / `applications` 落地建议；本地规则确定性生成 3–5 层，AI 生成要求 4–5 层并贴合字幕细节，旧缓存自动补齐；登录用户的 AI 结果保存到 `users.db` 的 `user_insights` 表，按用户与 talk 隔离，刷新/再次访问自动恢复）· `thoughtChain`（开场→定义→展开→论证→转折→收束，带 startMs 可跳转）· `speechModel`（hook / structure / rhetoric / rhythm / persuasion / template）· `quotes` · `vocab` · `deepAnalysis`（summary / strengths / blindSpots / counterarguments / applications / followUps）。
+
+**英语工坊接口（v1.2.0）**：`GET/POST /api/english/ai/{id}`（AI 英语精读包：词汇深讲 / 词块 / 句式 / 逻辑与价值表达桥 / 口语提示 / 写作框架 / 练习 / 计划；登录用户保存到 `user_insights` 的 `english:{id}` 键，按账号隔离且刷新后恢复；访客缓存独立）；`POST /api/english/create`（英文演讲稿 / 观点短文 / 摘要笔记 / 社交帖 AI 生成，返回 `title / markdown / sections / keyPhrases / wordCount / followUp`）。本地基线分析由 `site/js/english-engine.js` 在浏览器即时计算，离线与静态 Pages 可用。
 
 ### 2.3 站点数据与生成
 
@@ -130,7 +133,7 @@ cd /tmp/ted-static && python3 -m http.server 8899
 ### 前端静态模式（同一套代码，自动降级）
 
 - 运行时检测：导出包设置 `window.__TED_STATIC__ = true`，跳过 `/api` 探测；本地完整服务仍自动走 `/api/*`
-- 静态版可用：首页、发现搜索/筛选、趋势洞察、详情（视频/HLS、中英双语字幕、核心观点、思维链路、深度分析、认知架构、价值模型、演讲模型、逐句精读、关联推荐、点词查义）
+- 静态版可用：首页、发现搜索/筛选、趋势洞察、详情（视频/HLS、中英双语字幕、核心观点、思维链路、深度分析、认知架构、价值模型、演讲模型、逐句精读、关联推荐、点词查义）、**英语工坊全部本地能力**（精读工作台 / 词汇图谱 / 思维表达桥 / 本地英文创作模板 / Cloze 自测；AI 精读包与 AI 创作为完整服务能力）
 - 静态版降级提示：账号登录 / 个人资料 / AI 配置 / 演讲工坊 / AI 深度解析 / 趋势 AI 研判 / 在线生成字幕（需要本地 Python 服务）
 - 路径统一为相对路径（`site/`、`web/`、`data/`），同一份代码同时兼容 `http://127.0.0.1:8766/` 与 `/TED-Insight/` 子路径
 - 封面改用 `_thumbs.json` 映射直连 TED CDN，不再依赖 `/api/thumb`
@@ -370,7 +373,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 
 - **源码仓库**：https://github.com/thinkbugs/TED-Insight
 - **自动更新源（GitHub Releases）**：https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json
-- **本地产物（v1.1.2）**：`dist/TED-Insight-macOS-arm64-1.1.2.dmg`（252MB，sha256 `1df49db70eacbee40be2a8bb905c85e6c5ec26ff8ad8cdec74733c805f8ecc19`）、`.app.tar.gz`（127MB，sha256 `fe396ce3ca57fba3db7b87de5356b417ef7fc58b8127d4755ba66d11abb518e5`，+ `.sig`）；`dist/TED-Insight-Windows-x64-1.1.2-setup.exe`（67MB，sha256 `e465f5454d42f2594ec21d93b448c9a0535976570881a2ecc8836848927b8d0f`，+ `.sig`，CI `windows-latest` 构建）；`dist/latest.json`；macOS 截图 `dist/macos-v1.1.0-home.png`；Windows 真机截图归档于 X-Books：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`
+- **本地产物（v1.2.0）**：`dist/TED-Insight-macOS-arm64-1.2.0.dmg`（247MB，sha256 `c1970437b3f31e9427f9e3a098af1f4aea3ccd0f047c8469992272d139e0b19a`）、`.app.tar.gz`（127MB，sha256 `a60394e054157fa68dbfde8483320bfd68010f2cc07116b735bf330b09327dbc`，+ `.sig`）；`dist/TED-Insight-Windows-x64-1.2.0-setup.exe`（67MB，sha256 `24a701bfbc7173c3abe00cc56f2cdc1373259039e79ab152206fe7f128e1b072`，+ `.sig`，CI `windows-latest` 构建）；`dist/latest.json`；macOS 截图 `dist/macos-v1.1.0-home.png`；Windows 真机截图归档于 X-Books：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`
 - **工程目录**：`desktop/`（完整架构、构建、签名与验证见 [`desktop/README.md`](desktop/README.md)）
 
 ### 架构（方案 A：完整能力接入）
@@ -382,16 +385,17 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 - **跨平台**：`macos-15`（arm64）与 `windows-latest`（x64）由 `.github/workflows/desktop-build.yml` 自动构建、生成 `latest.json` 并发布 GitHub Release；Windows 使用 WebView2 + hls.js 回退、NSIS 安装包（SimpChinese/English，currentUser）；菜单非 macOS 分支为 文件/编辑/显示/窗口。Linux 按需求暂不交付。
 
 ### 验证（macOS 27.3.1 arm64 实机）
-- `cargo test` 4/4；Python 测试 33/33；Web 引擎单测 15/15。
+- `cargo test` 4/4；Python 测试 34/34；Web 引擎单测 15/15。
 - 真实 `.app` WKWebView 探针（`phase=1`）：`desktop=true`、`data_version=2.1.0`、首页 7772 场；种子账号 `lin.zhiyuan@ted-insight.test` 登录成功（林知远）、`/api/auth/me`、`/api/user/data` 读写成功；Mock OpenAI 下 `/api/ai/test`、`/api/insight/66`（engine=ai）、`/api/speech`（engine=ai）、`/api/trends/ai`（engine=ai）全部通过；原生 HLS 起播（`readyState=4`、`source=hls.ted.com/talks/66.m3u8`、`error=none`、字幕随播放推进）；数据检查与云端一致（0 变更）。
 - 二次启动（`phase=2`）：Cookie 登录态保持（`chip_name=林知远`）；设置页桌面更新卡片显示 `v1.0.0` / 数据 `v2.1.0` / 覆盖层状态；检查数据更新提示「发现更新：2 个文件变更 · 约 3.3 MB」，点击应用后覆盖层写入 `data/index.json`、`data/talks/66.json` 并热刷新为更新内容；检查应用更新提示 GitHub Releases 通道（正式发布后为「已是最新」）。
 - 数据增量算法（Mock 远端）：7783 文件中仅下载 2 个变更（3.45MB）；二次检查 0 变更；远端回退时裁剪 2 个覆盖文件恢复内置版本。
 - 父进程看门狗：强杀应用后 sidecar 2 秒内自动退出、端口释放。
-- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`、`v1.1.0`、`v1.1.1`、`v1.1.2`（latest=v1.1.2；v1.1.0 新增价值模型，v1.1.1 修复 AI 解析按用户持久化与刷新恢复，v1.1.2 调整首页统计卡片上下间距）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1、**Windows 真机 X-Books v1.0.1 → v1.0.2、v1.0.2 → v1.1.0 与 v1.1.1** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
+- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`、`v1.1.0`、`v1.1.1`、`v1.1.2`（latest=v1.1.2；v1.2.0 英语工坊已同步本地网页版、GitHub Pages、macOS 本地构建与 Windows 本地安装包；GitHub Release v1.2.0 因上传带宽受限待补发，latest 保持 v1.1.2 以确保自动更新可用）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1、**Windows 真机 X-Books v1.0.1 → v1.0.2、v1.0.2 → v1.1.0 与 v1.1.1** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
 - **Windows 真机修复（v1.0.2）**：修复 Tauri `\\?\` 扩展路径导致 Python 静态服务 `GET /` 404 的黑屏问题；Windows 改为无边框 + 无系统菜单，顶栏可拖拽/双击最大化，右上角自定义最小化/最大化/关闭按钮；在 X-Books（Windows 11）实测首页/详情页渲染、HLS 出画、最大化/还原与自动更新全部通过（截图 `dist/windows-v1.0.2-*.png`）。
 - **AI 推理模型修复（v1.0.3）**：修复 DeepSeek `deepseek-flash` 等推理模型先消耗 `reasoning_content` 导致输出预算不足、JSON 截断/为空的问题——预算提升 + `finish_reason=length`/空内容自动升至 16000 重试 + 稳健 JSON 解析；已在已安装的 macOS v1.0.3 客户端实测 `/api/ai/test` 与 `/api/insight/652` 生成成功（`engine=ai`，结果已缓存）。
 - **价值模型 v1.1.0**：详情页「认知架构」后新增「价值模型」Tab——本地规则为 7772 场生成 3–5 层价值链路（自我 → 关系 → 生存 → 组织 → 社会 → 环境），展示价值原点、同心圆、每层问题/价值/节点/相关人群、价值传导、张力与落地，节点证据可跳转原句；支持一键 AI 生成 4–5 层（真实 DeepSeek `deepseek-flash` 实测 macOS v1.1.0 客户端 151.8s 生成 5 层成功；网络瞬断自动重试 + 输出预算 16000/24000 两档）；静态数据重导出 382MB 并同步 GitHub Pages（线上已验证 `talk 66` 与 `valueHtml`）。
 - **AI 解析按用户持久化修复 v1.1.1**：修复详情页 AI 深度解析刷新后丢失——前端加载优先读取服务端缓存（当前用户 AI / 本地解析），登录用户的 AI 结果按 `user_id × talk_id` 持久化到 `users.db` 的 `user_insights` 表，刷新/再次访问/重启后自动恢复；不同账号互不可见，旧共享 AI 缓存首次访问自动迁移当前账号，访客缓存标记 `cacheScope=guest` 不污染用户；本地网页版已实测双账号隔离 + Chrome 刷新恢复（`PERSIST_OK=true`），macOS v1.1.1 已安装并验证旧 5 层 AI 价值模型迁移至林知远个人缓存；Windows v1.1.1 真机（X-Books）验证自动更新、`user_insights` 表及 Mock AI 双账号隔离/刷新持久化全部通过；本地网页版（`http://127.0.0.1:8766/`）已同步全部价值模型与持久化修复。
+- **英语工坊 v1.2.0**：头部「演讲工坊」右侧新增「英语工坊」一级入口（`#/english`），以每场 TED 讲稿为枢纽打通「精读工作台 → 词汇图谱 → 思维表达桥 → AI 教练 → 英文创作」；详情页逐句精读的点词查词/点句跳转已验证可用（点击词弹出音标释义/加入生词本，点击句子跳转原声），英语工坊将其升级为完整英语认知与表达体系；本地分析纯前端即时计算，GitHub Pages 静态版完整可用；真实 DeepSeek `deepseek-flash` 实测 24.8s 生成 AI 英语精读包（10 词深讲/6 词块/5 句式/5 逻辑表达桥/5 练习/5 步计划），按账号持久化；pytest 34 passed。
 - **首页间距优化 v1.1.2**：统计卡片条与「今日一场 / 编辑视角」之间新增 30px 纵向留白（移动端 20px），统计卡片上方间距调整为 22px（移动端 16px）；Chrome 桌面/移动截图确认，Pages、macOS v1.1.2、Windows CI 同步。
 
 ### 当前限制

@@ -252,3 +252,31 @@
 - 问题：首页 Hero 下方 5 张统计卡片（7,772 / 1,618 小时 / 6,707 / 387 / 60.8 万）与下方「今日一场 · Daily Pick / Editor's Note · 编辑视角」卡片紧贴，纵向留白不足。
 - 修复（`site/styles.css`）：`.hero-wrap + .container{padding-top:30px}`（≤760px 为 20px，≤520px 为 18px）；`.stats-strip{margin-top:22px}`（移动端 16px）。统计卡片上方与下方均获得清晰呼吸空间。
 - 验证：Chrome 1440×1050 与 390×900 截图对比确认间距拉开、无布局溢出；本地网页版 `http://127.0.0.1:8766/` 与 GitHub Pages 已同步 CSS；macOS v1.1.2 已构建安装并 `/api/health=1.1.2`；Windows v1.1.2 由 CI 构建发布。
+
+## v5.0 · 英语工坊 English Lab（v1.2.0）
+
+### 定位：以每场 TED 讲稿为枢纽的英语认知与表达体系
+- 头部「演讲工坊」右侧新增一级入口 **英语工坊**（`#/english`，桌面与移动端导航同步；详情页右上角与逐句精读提示均加入直达入口）。
+- 以任意一场 TED 讲稿为核心：把「词汇结构 → 搭配/句式 → 语篇与思维链路 → 价值模型表达 → 口语/写作输出」串成一条可操作的学习与创作链路。
+
+### 五大模块
+1. **精读工作台 Read**：紧凑原声播放器（macOS WKWebView 原生 HLS / Chrome/Win WebView2 hls.js / 本地 mp4 / YouTube 提示）；逐句双语（点击英文词查词、点击句子跳转原声、播放本句、上一句/下一句、核心句/中文/搜索筛选）；右侧 **Word Inspector**（在线词典音标/释义/发音 + 本地语境、词形/词缀、本场搭配、相关词形、加入生词本、收藏/复制）+ **Sentence Lab**（语音时间、句式与功能、可积累词块、关键词、听本句/收藏/复制）。
+2. **词汇图谱 Lexicon**：词频/独特词/平均句长/语速/CEFR 级别（A2–C2 启发式）+ 高价值词卡（类别、级别、本场次数、原句上下文、查词/跳原句/入生词本）+ 高频搭配词块 + 句式框架（16 类）+ 同族词 + 词缀拆解 + Cloze 随堂自测（交互判题与解析）。
+3. **思维表达桥 Bridge**：思维链路各阶段 → 英文表达动作与可迁移句式（开场钩子/定义问题/展开论证/转折深化/收束行动）；价值模型六层（自我→关系→生存→组织→社会→环境）→ 英文证据句 + 关键词 + 价值表达框架；语篇结构时间/句数占比；演讲模型修辞与 hook。
+4. **AI 教练 AI Coach**：`POST /api/english/ai/{id}` 生成 AI 英语精读包（overview / level / learningGoals / vocab 8–10 / chunks 6–8 / patterns 5–6 / logicBridge / speakingTips / writingFrames / quiz 5 / studyPlan）；本地完整服务优先；按账号持久化到 `user_insights` 的 `english:{id}`，刷新恢复；访客缓存标记 guest 不串号；未配置 Key / 静态版给出清晰路径；始终提供本地学习路径。
+5. **英文创作室 Create**：模式（英文演讲稿 / 观点短文 / 摘要笔记 / 社交帖）、主题、受众、语调、时长；可调用本场词块/句式/关键词；本地英文结构模板立即可用（静态版可用）；AI 生成走 `POST /api/english/create`（完整服务 + AI Key），失败自动回退本地范文；支持复制 Markdown、下载 `.md`、保存到「我的演讲稿」（`language=en`，在用户中心草稿中可查看）。
+
+### 本地分析引擎（`site/js/english-engine.js`）
+- 去除 TED 讲稿舞台提示（Laughter/Applause），停用词过滤、专有名词启发式过滤、词频/词形还原、类别/难度启发式、词缀与词族聚合、16 类固定句式识别、2–4 词高频词块、思维链路与价值模型英文证据打分、Cloze 题目生成、四步学习计划。
+- 纯前端确定性计算，无 AI / 无后端也可用；任意 7772 场讲稿即时分析（约毫秒级），无需重导出数据。
+
+### 验证
+- pytest **34 passed**（新增 `pipeline/english.py`：AI 精读包归一化、空/异常字段处理、AI 英文创作归一化与空内容报错、访客缓存读写；原 33 项全部通过）；Web 引擎 15/15。
+- 本地网页版 Chrome CDP 实测（1440×1050）：导航顺序「…演讲工坊 → 英语工坊 → 我的空间」；`#/english?talk=66` 统计 3,097 词 / 831 独特词 / 188 句 / C1；188 句逐句、点词 `education` 出音标/释义/语境/词缀/搭配、`Sentence Lab` 更新；点击句子 → 视频跳转到对应时间；点击词汇图谱 36 词卡、18 词块、7 句式、14 词缀、4 道 Cloze（判题正常）；思维表达桥 6 阶段 / 4 价值层 / 6 结构条 / 4 修辞；英文创作本地生成 7 节 2,062 字符，可复制/保存草稿；浏览器无 console 错误。
+- 移动端实测（390×844）：无横向溢出，统计 2 列，播放器堆叠，底部 6 项导航含「英语」。
+- **真实 DeepSeek `deepseek-flash`（已安装 macOS v1.2.0 客户端后端 `POST /api/english/ai/66`）**：24.8s 生成成功（`scope=user, engine=ai, model=deepseek-flash`），产出 10 个词汇深讲（creativity / hierarchy / predicated / benignly / engulfed / protracted / inflation 等）、6 个高价值词块（be prepared to be wrong / educate people out of their creative capacities / on the grounds that 等）、5 个句式框架、5 条逻辑表达桥、4 条口语提示、5 个写作框架、5 道练习、5 步学习计划；再次 GET 命中个人缓存（`cached=True, scope=user`）。
+- AI 全链路（Mock OpenAI 19081）：登录用户 `POST /api/english/ai/66` → `scope=user, engine=ai`；`GET` 刷新仍返回；另一账号 `GET` 返回 `pack=null`；访客缓存独立；浏览器点击「AI 生成英语精读包」→ 渲染 2 词卡/1 词块/1 句式/1 逻辑桥/1 练习 → `Page.reload` 后仍存在且标签显示 AI 绿点；英文创作 AI 生成并保存草稿（`ted.drafts` 中 `language=en, speech.markdown` 存在）。
+- GitHub Pages 静态版实测：`https://callmind.yunti.uno/TED-Insight/#/english?talk=66` 静态标志 `true`，精读/词汇图谱/思维表达桥/本地创作全部可用，HLS 原声经 hls.js 起播，AI 面板显示静态说明；头部与移动导航已含英语工坊入口。
+- macOS v1.2.0：本地构建 `.app` + sidecar + DMG；安装后 `/api/health=1.2.0`，内置 `english.js`/`english-engine.js` 与根 `index.html` 导航已包含英语工坊；`/api/english/ai/66` 返回 `ok=true, pack=null, scope=local`。
+- Windows v1.2.0：CI 构建成功并归档本地安装包（+ `.sig`）；GitHub Release v1.2.0 上传因带宽受限待补发，latest 保持 v1.1.2。
+- **构建与发布状态（v1.2.0）**：本地网页版、GitHub Pages（`#/english` 静态版完整可用）、macOS v1.2.0（已安装 `/Applications/TED Insight.app`，`/api/health=1.2.0`）均已落地验证；Windows v1.2.0 NSIS 安装包已由 CI 构建并归档到 `dist/TED-Insight-Windows-x64-1.2.0-setup.exe`（70,206,169 bytes，sha256 `24a701bfbc7173c3abe00cc56f2cdc1373259039e79ab152206fe7f128e1b072`，+ `.sig`）；macOS 本地 DMG 247MB sha256 `c1970437…`，更新包 127MB sha256 `a60394e0…`。GitHub Release v1.2.0 上传因本机到 GitHub 带宽受限暂未发布（latest 保持 v1.1.2，避免更新指向不完整资产），后续网络恢复后可补发。
