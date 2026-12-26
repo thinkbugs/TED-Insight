@@ -373,7 +373,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 
 - **源码仓库**：https://github.com/thinkbugs/TED-Insight
 - **自动更新源（GitHub Releases）**：https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json
-- **本地产物（v1.2.0）**：`dist/TED-Insight-macOS-arm64-1.2.0.dmg`（247MB，sha256 `c1970437b3f31e9427f9e3a098af1f4aea3ccd0f047c8469992272d139e0b19a`）、`.app.tar.gz`（127MB，sha256 `a60394e054157fa68dbfde8483320bfd68010f2cc07116b735bf330b09327dbc`，+ `.sig`）；`dist/TED-Insight-Windows-x64-1.2.0-setup.exe`（67MB，sha256 `24a701bfbc7173c3abe00cc56f2cdc1373259039e79ab152206fe7f128e1b072`，+ `.sig`，CI `windows-latest` 构建）；`dist/latest.json`；macOS 截图 `dist/macos-v1.1.0-home.png`；Windows 真机截图归档于 X-Books：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`
+- **本地产物（v1.2.1）**：`dist/TED-Insight-macOS-arm64-1.2.1.dmg`（245MB，sha256 `92bbf8b611a7f3f997b88b9feffde72a5b59e2b80b46fb9044383d626d7d6f71`，GitHub Release 同版 DMG 219.57MB）、`.app.tar.gz`（127MB，sha256 `d854c263aeea13cffad77741b9d8d4feef6f0f7c654321a5125b4f4cb7f4df75`，+ `.sig`）；`dist/TED-Insight-Windows-x64-1.2.1-setup.exe`（67MB，sha256 `5ad6bc9247c5aca6e1519e77fcb82923d97a47603e249f05361262a82a4f00fd`，+ `.sig`，CI `windows-latest` 构建）；`dist/latest.json`（指向 v1.2.1）；macOS 截图 `dist/macos-v1.1.0-home.png`；Windows 真机截图归档于 X-Books：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`
 - **工程目录**：`desktop/`（完整架构、构建、签名与验证见 [`desktop/README.md`](desktop/README.md)）
 
 ### 架构（方案 A：完整能力接入）
@@ -390,7 +390,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 - 二次启动（`phase=2`）：Cookie 登录态保持（`chip_name=林知远`）；设置页桌面更新卡片显示 `v1.0.0` / 数据 `v2.1.0` / 覆盖层状态；检查数据更新提示「发现更新：2 个文件变更 · 约 3.3 MB」，点击应用后覆盖层写入 `data/index.json`、`data/talks/66.json` 并热刷新为更新内容；检查应用更新提示 GitHub Releases 通道（正式发布后为「已是最新」）。
 - 数据增量算法（Mock 远端）：7783 文件中仅下载 2 个变更（3.45MB）；二次检查 0 变更；远端回退时裁剪 2 个覆盖文件恢复内置版本。
 - 父进程看门狗：强杀应用后 sidecar 2 秒内自动退出、端口释放。
-- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`、`v1.1.0`、`v1.1.1`、`v1.1.2`（latest=v1.1.2；v1.2.0 英语工坊已同步本地网页版、GitHub Pages、macOS 本地构建与 Windows 本地安装包；GitHub Release v1.2.0 因上传带宽受限待补发，latest 保持 v1.1.2 以确保自动更新可用）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1、**Windows 真机 X-Books v1.0.1 → v1.0.2、v1.0.2 → v1.1.0 与 v1.1.1** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
+- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`、`v1.1.0`、`v1.1.1`、`v1.1.2`、`v1.2.1`（latest=v1.2.1；v1.1.0 价值模型，v1.1.1 AI 解析按用户持久化，v1.1.2 首页间距，v1.2.0 英语工坊，v1.2.1 英语工坊播放器稳定性修复）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1、**Windows 真机 X-Books v1.0.1 → v1.0.2、v1.0.2 → v1.1.0 与 v1.1.1** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
 - **Windows 真机修复（v1.0.2）**：修复 Tauri `\\?\` 扩展路径导致 Python 静态服务 `GET /` 404 的黑屏问题；Windows 改为无边框 + 无系统菜单，顶栏可拖拽/双击最大化，右上角自定义最小化/最大化/关闭按钮；在 X-Books（Windows 11）实测首页/详情页渲染、HLS 出画、最大化/还原与自动更新全部通过（截图 `dist/windows-v1.0.2-*.png`）。
 - **AI 推理模型修复（v1.0.3）**：修复 DeepSeek `deepseek-flash` 等推理模型先消耗 `reasoning_content` 导致输出预算不足、JSON 截断/为空的问题——预算提升 + `finish_reason=length`/空内容自动升至 16000 重试 + 稳健 JSON 解析；已在已安装的 macOS v1.0.3 客户端实测 `/api/ai/test` 与 `/api/insight/652` 生成成功（`engine=ai`，结果已缓存）。
 - **价值模型 v1.1.0**：详情页「认知架构」后新增「价值模型」Tab——本地规则为 7772 场生成 3–5 层价值链路（自我 → 关系 → 生存 → 组织 → 社会 → 环境），展示价值原点、同心圆、每层问题/价值/节点/相关人群、价值传导、张力与落地，节点证据可跳转原句；支持一键 AI 生成 4–5 层（真实 DeepSeek `deepseek-flash` 实测 macOS v1.1.0 客户端 151.8s 生成 5 层成功；网络瞬断自动重试 + 输出预算 16000/24000 两档）；静态数据重导出 382MB 并同步 GitHub Pages（线上已验证 `talk 66` 与 `valueHtml`）。

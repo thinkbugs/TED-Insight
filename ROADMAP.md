@@ -278,8 +278,8 @@
 - AI 全链路（Mock OpenAI 19081）：登录用户 `POST /api/english/ai/66` → `scope=user, engine=ai`；`GET` 刷新仍返回；另一账号 `GET` 返回 `pack=null`；访客缓存独立；浏览器点击「AI 生成英语精读包」→ 渲染 2 词卡/1 词块/1 句式/1 逻辑桥/1 练习 → `Page.reload` 后仍存在且标签显示 AI 绿点；英文创作 AI 生成并保存草稿（`ted.drafts` 中 `language=en, speech.markdown` 存在）。
 - GitHub Pages 静态版实测：`https://callmind.yunti.uno/TED-Insight/#/english?talk=66` 静态标志 `true`，精读/词汇图谱/思维表达桥/本地创作全部可用，HLS 原声经 hls.js 起播，AI 面板显示静态说明；头部与移动导航已含英语工坊入口。
 - macOS v1.2.0：本地构建 `.app` + sidecar + DMG；安装后 `/api/health=1.2.0`，内置 `english.js`/`english-engine.js` 与根 `index.html` 导航已包含英语工坊；`/api/english/ai/66` 返回 `ok=true, pack=null, scope=local`。
-- Windows v1.2.0：CI 构建成功并归档本地安装包（+ `.sig`）；GitHub Release v1.2.0 上传因带宽受限待补发，latest 保持 v1.1.2。
-- **构建与发布状态（v1.2.0）**：本地网页版、GitHub Pages（`#/english` 静态版完整可用）、macOS v1.2.0（已安装 `/Applications/TED Insight.app`，`/api/health=1.2.0`）均已落地验证；Windows v1.2.0 NSIS 安装包已由 CI 构建并归档到 `dist/TED-Insight-Windows-x64-1.2.0-setup.exe`（70,206,169 bytes，sha256 `24a701bfbc7173c3abe00cc56f2cdc1373259039e79ab152206fe7f128e1b072`，+ `.sig`）；macOS 本地 DMG 247MB sha256 `c1970437…`，更新包 127MB sha256 `a60394e0…`。GitHub Release v1.2.0 上传因本机到 GitHub 带宽受限暂未发布（latest 保持 v1.1.2，避免更新指向不完整资产），后续网络恢复后可补发。
+- Windows v1.2.0/v1.2.1：CI 构建成功；v1.2.1 已在 GitHub Actions 全流程 success 并发布为 latest（含 macOS DMG / 更新包、Windows 安装包、latest.json）。
+- **构建与发布状态（v1.2.1）**：本地网页版、GitHub Pages（`#/english` 静态版完整可用）、macOS v1.2.1（已安装 `/Applications/TED Insight.app`，`/api/health=1.2.1`）均已落地验证；GitHub Actions v1.2.1 全流程 success（macOS + Windows + release），GitHub Release v1.2.1 为 latest：macOS `.app.tar.gz` 125.8MB + `.sig`、DMG 219.57MB、Windows setup 66.95MB + `.sig`、`latest.json`；本地归档 Windows 安装包 sha256 `5ad6bc92…`，macOS DMG sha256 `92bbf8b6…`，更新包 sha256 `d854c263…`。
 
 ## v5.1 · 英语工坊播放器稳定性修复（v1.2.1）
 
@@ -303,3 +303,4 @@
 - 切换词汇图谱 Tab：视频自动暂停（`paused=true`，dock 隐藏）。
 - 播放中路由离开：旧 video `paused=true`、无残留音轨；反复「英语工坊 ↔ 详情页」3 次后，单击播放只触发一次播放（`paused=false, currentTime=2.13`），无 AbortError 报错。
 - 本地网页版、GitHub Pages 已同步修复；macOS v1.2.1 已重建安装并运行（`/api/health=1.2.1`，bundle 内含 `safePlay`/`rootAbort`）；Windows v1.2.1 由 CI 构建。
+- **v1.2.1 发布验证**：GitHub Actions 全流程 success；GitHub Release v1.2.1 = latest（全部资产已上传）；本地网页版/Pages 已同步 `safePlay/rootAbort` 修复；macOS v1.2.1 安装运行；Windows 安装包归档 `dist/TED-Insight-Windows-x64-1.2.1-setup.exe`（sha256 `5ad6bc92…`）。

@@ -10,12 +10,12 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 源码仓库：`https://github.com/thinkbugs/TED-Insight`
 正式发布页：`https://github.com/thinkbugs/TED-Insight/releases`
 
-**本地构建产物与最新 Release（v1.2.0）**
-- macOS `dist/TED-Insight-macOS-arm64-1.2.0.dmg` · 247MB · sha256 `c1970437b3f31e9427f9e3a098af1f4aea3ccd0f047c8469992272d139e0b19a`
-- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.2.0.app.tar.gz` · 127MB · sha256 `a60394e054157fa68dbfde8483320bfd68010f2cc07116b735bf330b09327dbc`（+ `.sig`）
-- Windows 安装包 `dist/TED-Insight-Windows-x64-1.2.0-setup.exe` · 67MB · sha256 `24a701bfbc7173c3abe00cc56f2cdc1373259039e79ab152206fe7f128e1b072`（+ `.sig`，由 CI `windows-latest` 构建）
-- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.2.0）
-- 状态：本地网页版、GitHub Pages、macOS v1.2.0 已同步验证；Windows v1.2.0 安装包（CI 构建）已归档 `dist/TED-Insight-Windows-x64-1.2.0-setup.exe`（+ `.sig`）；GitHub Release v1.2.0 因本机上传带宽受限暂未发布（latest 保持 v1.1.2，避免指向不完整资产）
+**本地构建产物与最新 Release（v1.2.1）**
+- macOS `dist/TED-Insight-macOS-arm64-1.2.1.dmg` · 245MB · sha256 `92bbf8b611a7f3f997b88b9feffde72a5b59e2b80b46fb9044383d626d7d6f71`（GitHub Release 同版 DMG 219.57MB）
+- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.2.1.app.tar.gz` · 127MB · sha256 `d854c263aeea13cffad77741b9d8d4feef6f0f7c654321a5125b4f4cb7f4df75`（+ `.sig`）
+- Windows 安装包 `dist/TED-Insight-Windows-x64-1.2.1-setup.exe` · 67MB · sha256 `5ad6bc9247c5aca6e1519e77fcb82923d97a47603e249f05361262a82a4f00fd`（+ `.sig`，由 CI `windows-latest` 构建）
+- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.2.1）
+- GitHub Release v1.2.1（CI 全流程 `success`：macOS build + Windows build + release）已发布全部资产（macOS `.app.tar.gz` + `.sig`、DMG、Windows 安装包 + `.sig`、`latest.json`）；本地网页版、GitHub Pages、macOS v1.2.1 与 Windows v1.2.1 已同步
 - 实测截图：`dist/macos-v1.1.0-home.png`；Windows 真机 X-Books 归档：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`（历史 v1.0.2 截图保留 `dist/windows-v1.0.2-*.png`）
 - v1.0.2 修复：**Windows 黑屏 404 根因**——Tauri `resource_dir()` 返回 `\\?\C:\...` 扩展路径，与 Python `http.server` 的 `/` 拼接后目录判断失败；现 Rust 侧 `strip_verbatim()` + Python 侧 `_win_clean_path()` 双重剥离，`GET /` 恢复 200。**Windows 无边框无系统菜单**：`decorations(false)` + 顶栏可拖拽（`/api/desktop/window/drag` → Rust `start_dragging`）+ 双击最大化 + 右上角自定义最小化/最大化/关闭按钮（`/api/desktop/window/*` 文件桥）；macOS 保留原生标题栏与菜单。
 - v1.0.3 修复：**推理模型（如 DeepSeek `deepseek-flash` / reasoner）AI 生成失败**：推理内容会先消耗 max_tokens，导致正式 JSON 被截断（`finish_reason=length`）或 `content` 为空。修复：输出预算提升（深度解析/演讲稿 8192、趋势 4096、连接测试 256）；检测 `finish_reason=length`/空内容自动提升至 16000 重试一次；稳健 JSON 解析（`<think>`、Markdown 围栏、前后说明文字、`raw_decode`、分段 content）；更清晰的截断/空内容错误提示。
