@@ -370,7 +370,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 
 - **源码仓库**：https://github.com/thinkbugs/TED-Insight
 - **自动更新源（GitHub Releases）**：https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json
-- **本地产物（v1.1.1）**：`dist/TED-Insight-macOS-arm64-1.1.1.dmg`（255MB，sha256 `607e1f6ac453865577b5e4137721a730bbbdf23e91d4a6e4d688427e080c307f`）、`.app.tar.gz`（127MB，sha256 `8fd17077e7c355e88fcd9f1ba2b66f8f3482a5ff63444896186b65f1a1a92320`，+ `.sig`）；`dist/TED-Insight-Windows-x64-1.1.1-setup.exe`（67MB，sha256 `9418910854cdd8f9629901868ab6acaee120e60f371706fd92d0bf3f72411f8d`，+ `.sig`，CI `windows-latest` 构建）；`dist/latest.json`；macOS 截图 `dist/macos-v1.1.0-home.png`；Windows 真机截图归档于 X-Books：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`
+- **本地产物（v1.1.2）**：`dist/TED-Insight-macOS-arm64-1.1.2.dmg`（252MB，sha256 `1df49db70eacbee40be2a8bb905c85e6c5ec26ff8ad8cdec74733c805f8ecc19`）、`.app.tar.gz`（127MB，sha256 `fe396ce3ca57fba3db7b87de5356b417ef7fc58b8127d4755ba66d11abb518e5`，+ `.sig`）；`dist/TED-Insight-Windows-x64-1.1.2-setup.exe`（67MB，sha256 `e465f5454d42f2594ec21d93b448c9a0535976570881a2ecc8836848927b8d0f`，+ `.sig`，CI `windows-latest` 构建）；`dist/latest.json`；macOS 截图 `dist/macos-v1.1.0-home.png`；Windows 真机截图归档于 X-Books：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`
 - **工程目录**：`desktop/`（完整架构、构建、签名与验证见 [`desktop/README.md`](desktop/README.md)）
 
 ### 架构（方案 A：完整能力接入）
@@ -387,11 +387,12 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 - 二次启动（`phase=2`）：Cookie 登录态保持（`chip_name=林知远`）；设置页桌面更新卡片显示 `v1.0.0` / 数据 `v2.1.0` / 覆盖层状态；检查数据更新提示「发现更新：2 个文件变更 · 约 3.3 MB」，点击应用后覆盖层写入 `data/index.json`、`data/talks/66.json` 并热刷新为更新内容；检查应用更新提示 GitHub Releases 通道（正式发布后为「已是最新」）。
 - 数据增量算法（Mock 远端）：7783 文件中仅下载 2 个变更（3.45MB）；二次检查 0 变更；远端回退时裁剪 2 个覆盖文件恢复内置版本。
 - 父进程看门狗：强杀应用后 sidecar 2 秒内自动退出、端口释放。
-- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`、`v1.1.0`、`v1.1.1`（latest=v1.1.1；v1.1.0 新增价值模型，v1.1.1 修复 AI 解析按用户持久化与刷新恢复）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1、**Windows 真机 X-Books v1.0.1 → v1.0.2、v1.0.2 → v1.1.0 与 v1.1.1** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
+- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`、`v1.1.0`、`v1.1.1`、`v1.1.2`（latest=v1.1.2；v1.1.0 新增价值模型，v1.1.1 修复 AI 解析按用户持久化与刷新恢复，v1.1.2 调整首页统计卡片上下间距）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1、**Windows 真机 X-Books v1.0.1 → v1.0.2、v1.0.2 → v1.1.0 与 v1.1.1** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
 - **Windows 真机修复（v1.0.2）**：修复 Tauri `\\?\` 扩展路径导致 Python 静态服务 `GET /` 404 的黑屏问题；Windows 改为无边框 + 无系统菜单，顶栏可拖拽/双击最大化，右上角自定义最小化/最大化/关闭按钮；在 X-Books（Windows 11）实测首页/详情页渲染、HLS 出画、最大化/还原与自动更新全部通过（截图 `dist/windows-v1.0.2-*.png`）。
 - **AI 推理模型修复（v1.0.3）**：修复 DeepSeek `deepseek-flash` 等推理模型先消耗 `reasoning_content` 导致输出预算不足、JSON 截断/为空的问题——预算提升 + `finish_reason=length`/空内容自动升至 16000 重试 + 稳健 JSON 解析；已在已安装的 macOS v1.0.3 客户端实测 `/api/ai/test` 与 `/api/insight/652` 生成成功（`engine=ai`，结果已缓存）。
 - **价值模型 v1.1.0**：详情页「认知架构」后新增「价值模型」Tab——本地规则为 7772 场生成 3–5 层价值链路（自我 → 关系 → 生存 → 组织 → 社会 → 环境），展示价值原点、同心圆、每层问题/价值/节点/相关人群、价值传导、张力与落地，节点证据可跳转原句；支持一键 AI 生成 4–5 层（真实 DeepSeek `deepseek-flash` 实测 macOS v1.1.0 客户端 151.8s 生成 5 层成功；网络瞬断自动重试 + 输出预算 16000/24000 两档）；静态数据重导出 382MB 并同步 GitHub Pages（线上已验证 `talk 66` 与 `valueHtml`）。
 - **AI 解析按用户持久化修复 v1.1.1**：修复详情页 AI 深度解析刷新后丢失——前端加载优先读取服务端缓存（当前用户 AI / 本地解析），登录用户的 AI 结果按 `user_id × talk_id` 持久化到 `users.db` 的 `user_insights` 表，刷新/再次访问/重启后自动恢复；不同账号互不可见，旧共享 AI 缓存首次访问自动迁移当前账号，访客缓存标记 `cacheScope=guest` 不污染用户；本地网页版已实测双账号隔离 + Chrome 刷新恢复（`PERSIST_OK=true`），macOS v1.1.1 已安装并验证旧 5 层 AI 价值模型迁移至林知远个人缓存；Windows v1.1.1 真机（X-Books）验证自动更新、`user_insights` 表及 Mock AI 双账号隔离/刷新持久化全部通过；本地网页版（`http://127.0.0.1:8766/`）已同步全部价值模型与持久化修复。
+- **首页间距优化 v1.1.2**：统计卡片条与「今日一场 / 编辑视角」之间新增 30px 纵向留白（移动端 20px），统计卡片上方间距调整为 22px（移动端 16px）；Chrome 桌面/移动截图确认，Pages、macOS v1.1.2、Windows CI 同步。
 
 ### 当前限制
 - 应用分发为内部/测试级签名：macOS ad-hoc（外发需 Developer ID + 公证）、Windows 未做 Authenticode（SmartScreen 可能提示未知发布者）；Windows 构建产物由 CI 产出，已在 X-Books（Windows 11 真机）验证到 v1.1.0（自动更新、价值模型页、播放与窗口交互）。

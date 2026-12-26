@@ -246,3 +246,9 @@
 - **CI / GitHub Release v1.1.1**：GitHub Actions 全流程 `success`（macos-15 + windows-latest + release）；Release v1.1.1 已发布并置为 latest（macOS `.app.tar.gz` 125.74MB + `.sig`、DMG 212.56MB、Windows setup 66.91MB + `.sig`、`latest.json`）；本地归档 Windows 安装包 67MB，sha256 `9418910854cdd8f9629901868ab6acaee120e60f371706fd92d0bf3f72411f8d`；macOS 本地 DMG 255MB sha256 `607e1f6a…`，更新包 127MB sha256 `8fd17077…`；`dist/latest.json` 指向 1.1.1。
 - **macOS v1.1.1 安装**：`/Applications/TED Insight.app` 替换为本地构建 v1.1.1，`codesign --verify --deep --strict` 通过；`/api/health=1.1.1`；旧 DeepSeek 5 层 AI 价值模型（66）迁移到 `user_insights`，`GET /api/insight/66` 返回 `scope=user, engine=ai, model=deepseek-flash, cached=True`；旧共享 `insights/66.json` 已移除。
 - **Windows 真机 X-Books（Windows 11 x64）v1.1.1**：v1.1.0 → v1.1.1 自动更新成功（GitHub 下载较慢约 14.5min，最终 `/api/health=1.1.1`、`app-status=uptodate/1.1.1`，未走备用安装）；`GET /` 200；sidecar 路径无 `\\?\`；`66.json` 价值模型 4 层；`talk.js` 含 `valueHtml`/`价值模型`/新标记「优先于数据包内嵌」；未登录 `GET /api/insight/66` 含 `scope=local`；`users.db` 存在 `user_insights(user_id,talk_id,data,updated_at)`；Mock OpenAI + 临时账号 A/B 实测：A POST → `scope=user, engine=ai, layers=4`；A GET → `scope=user, engine=ai`（刷新持久化）；B GET → `scope=local`（账号隔离）；DB 仅 A 一行；清理后 users=5/sessions=0/user_insights=0/user_data=43 与基线一致；价值模型页界面正常（4 层 13 节点卡）；应用以正常方式运行（无调试端口）。本地网页版（`http://127.0.0.1:8766/`）、GitHub Pages、macOS v1.1.1、Windows v1.1.1 已全部同步一致。
+
+## v4.7 · 首页统计卡片纵向间距优化（v1.1.2）
+
+- 问题：首页 Hero 下方 5 张统计卡片（7,772 / 1,618 小时 / 6,707 / 387 / 60.8 万）与下方「今日一场 · Daily Pick / Editor's Note · 编辑视角」卡片紧贴，纵向留白不足。
+- 修复（`site/styles.css`）：`.hero-wrap + .container{padding-top:30px}`（≤760px 为 20px，≤520px 为 18px）；`.stats-strip{margin-top:22px}`（移动端 16px）。统计卡片上方与下方均获得清晰呼吸空间。
+- 验证：Chrome 1440×1050 与 390×900 截图对比确认间距拉开、无布局溢出；本地网页版 `http://127.0.0.1:8766/` 与 GitHub Pages 已同步 CSS；macOS v1.1.2 已构建安装并 `/api/health=1.1.2`；Windows v1.1.2 由 CI 构建发布。

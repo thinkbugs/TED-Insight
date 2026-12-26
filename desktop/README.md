@@ -10,15 +10,16 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 源码仓库：`https://github.com/thinkbugs/TED-Insight`
 正式发布页：`https://github.com/thinkbugs/TED-Insight/releases`
 
-**本地构建产物与最新 Release（v1.1.1）**
-- macOS `dist/TED-Insight-macOS-arm64-1.1.1.dmg` · 255MB · sha256 `607e1f6ac453865577b5e4137721a730bbbdf23e91d4a6e4d688427e080c307f`（GitHub Release 同版 DMG 212.56MB 由 CI 构建）
-- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.1.1.app.tar.gz` · 127MB · sha256 `8fd17077e7c355e88fcd9f1ba2b66f8f3482a5ff63444896186b65f1a1a92320`（+ `.sig`）
-- Windows 安装包 `dist/TED-Insight-Windows-x64-1.1.1-setup.exe` · 67MB · sha256 `9418910854cdd8f9629901868ab6acaee120e60f371706fd92d0bf3f72411f8d`（+ `.sig`，由 CI `windows-latest` 构建）
-- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.1.1，`pub_date=2026-12-26T08:12:45Z`）
-- GitHub Release v1.1.1（CI 全流程 `success`：macOS build + Windows build + release）已上传 macOS `.app.tar.gz` + `.sig`、DMG、Windows 安装包 + `.sig`、`latest.json`；Release 说明已补充按用户持久化修复亮点
+**本地构建产物与最新 Release（v1.1.2）**
+- macOS `dist/TED-Insight-macOS-arm64-1.1.2.dmg` · 252MB · sha256 `1df49db70eacbee40be2a8bb905c85e6c5ec26ff8ad8cdec74733c805f8ecc19`
+- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.1.2.app.tar.gz` · 127MB · sha256 `fe396ce3ca57fba3db7b87de5356b417ef7fc58b8127d4755ba66d11abb518e5`（+ `.sig`）
+- Windows 安装包 `dist/TED-Insight-Windows-x64-1.1.2-setup.exe` · 67MB · sha256 `e465f5454d42f2594ec21d93b448c9a0535976570881a2ecc8836848927b8d0f`（+ `.sig`，由 CI `windows-latest` 构建）
+- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.1.2）
+- GitHub Release v1.1.2（CI 全流程：macOS build + Windows build + release）同步发布全部资产；本地网页版与 Pages 已同步 CSS
 - 实测截图：`dist/macos-v1.1.0-home.png`；Windows 真机 X-Books 归档：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`（历史 v1.0.2 截图保留 `dist/windows-v1.0.2-*.png`）
 - v1.0.2 修复：**Windows 黑屏 404 根因**——Tauri `resource_dir()` 返回 `\\?\C:\...` 扩展路径，与 Python `http.server` 的 `/` 拼接后目录判断失败；现 Rust 侧 `strip_verbatim()` + Python 侧 `_win_clean_path()` 双重剥离，`GET /` 恢复 200。**Windows 无边框无系统菜单**：`decorations(false)` + 顶栏可拖拽（`/api/desktop/window/drag` → Rust `start_dragging`）+ 双击最大化 + 右上角自定义最小化/最大化/关闭按钮（`/api/desktop/window/*` 文件桥）；macOS 保留原生标题栏与菜单。
 - v1.0.3 修复：**推理模型（如 DeepSeek `deepseek-flash` / reasoner）AI 生成失败**：推理内容会先消耗 max_tokens，导致正式 JSON 被截断（`finish_reason=length`）或 `content` 为空。修复：输出预算提升（深度解析/演讲稿 8192、趋势 4096、连接测试 256）；检测 `finish_reason=length`/空内容自动提升至 16000 重试一次；稳健 JSON 解析（`<think>`、Markdown 围栏、前后说明文字、`raw_decode`、分段 content）；更清晰的截断/空内容错误提示。
+- v1.1.2 样式：**首页统计卡片上下间距优化**——统计卡片条与下方「今日一场 / 编辑视角」之间增加 30px 纵向留白（≤760px 为 20px），统计卡片上方间距 22px（移动端 16px），解决卡片紧贴下一内容区的问题；已同步本地网页版、GitHub Pages、macOS / Windows 构建。
 - v1.1.1 修复：**AI 深度解析刷新后丢失 + 按用户隔离持久化**——详情页加载优先读取服务端缓存（当前用户的 AI 解析 / 本地解析）而非数据包内嵌本地解析，刷新/再次访问/重启后 AI 结果仍在；登录用户的 AI 解析写入状态目录 `users.db` 的 `user_insights` 表（`user_id + talk_id` 独立保存），不同账号互不可见；v1.1.0 及更早的共享 AI 缓存首次访问自动迁移到当前登录账号；未登录访客 AI 结果标记 `cacheScope=guest` 仅访客可见。
 - v1.1.0 新增：**价值模型（Value Model）**——详情页「认知架构」后新增「价值模型」Tab（`?tab=value`）。以「自我链路 → 关系链路 → 生存链路 → 组织链路 → 社会链路 → 环境链路」由内向外呈现一场演讲的层层价值结构：价值原点卡 + 同心圆 SVG + 每层解决什么问题 / 创造什么价值 / 价值链节点（原句证据可点击跳转播放）/ 相关的人与群体 + 价值传导 + 张力与取舍 + 落地建议；本地规则确定性生成 3–5 层，或一键 AI 生成 4–5 层（`valueModel` 纳入 insight schema 与旧缓存自动补齐）；同时增强 AI 输出预算 16000/24000 两档重试与网络瞬断重试，静态数据全量重导出并同步 Pages / macOS / Windows。
 
