@@ -221,7 +221,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 .hero-gradient-fallback{position:absolute;inset:0;background:linear-gradient(135deg,var(--g1,#3b1d1d),var(--g2,#121216))}
 
 /* stats strip */
-.stats-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:18px}
+.stats-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:22px}
 .stat-tile{
   padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--line);
   display:flex;flex-direction:column;gap:2px;
@@ -1196,3 +1196,13 @@ body.win-frameless .topbar-inner{padding-right:126px}
 
 .v-summary-body{min-width:0}
 .v-summary-kicker{font-size:11.5px;font-weight:700;letter-spacing:.03em;color:#ff9d84;margin-bottom:4px}
+
+/* 首页：统计卡片与下方内容区之间的纵向留白 */
+.hero-wrap + .container{padding-top:30px}
+@media (max-width:760px){
+  .hero-wrap + .container{padding-top:20px}
+  .stats-strip{margin-top:16px}
+}
+@media (max-width:520px){
+  .hero-wrap + .container{padding-top:18px}
+}
