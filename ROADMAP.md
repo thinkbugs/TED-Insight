@@ -213,3 +213,35 @@
 - Windows v1.1.0：GitHub Actions CI 全流程 success（`macos-15` 6min + `windows-latest` + `release`），GitHub Release v1.1.0 已发布全部资产（macOS `.app.tar.gz`+sig+DMG、Windows `TED-Insight-Windows-x64-1.1.0-setup.exe` 66.9MB+`.sig`、`latest.json`）；本地归档 Windows 安装包 67MB，sha256 `7b4f873187a6b2e3fb5aa2fcc330edfd16836ebcbab2041381192ed033a06f35`
 - **Windows 真机 X-Books 实测 v1.1.0**：v1.0.2 → v1.1.0 自动更新成功（约 90s，`app-status=uptodate/1.1.0`）；`GET /` 200 含 `TED Insight`；`/api/health=1.1.0`、`talks=7772`、`dataVersion=2.1.0`；sidecar 路径无 `\\?\`；`web-static` 383MB，7772/7772 均含 `valueModel`；`66.json` 4 层链路 + origin/links/tensions/applications；`talk.js` 含 `valueHtml`/`价值模型`；WebView2 实际渲染价值模型页（H2 标题、价值原点卡「创造力」、同心圆 4 环、4 层链路、13 个节点卡、18 个利益相关者 chip、3 条传导、3 组张力、2 个建议面板）；点击「听原句」`video.currentTime` 0 → **23.997s**；toggle-maximize `IsZoomed` true↔false；窗口无系统标题栏/菜单栏；截图归档 X-Books `D:\codeX\ted-player\ted-win-v110-{home,value,value-max}.png`；应用以正常方式保持运行
 - **macOS v1.1.0 真机实测**：安装 `/Applications/TED Insight.app`，`codesign --verify --deep --strict` 通过；`/api/health=1.1.0`；已安装客户端后端调用真实 DeepSeek `POST /api/insight/66` → `151.8s` 成功生成 5 层 AI 价值模型（`warning=None`，含 4 条传导/3 组张力/3 条落地）；`/api/insight/652` 旧 AI 缓存自动补齐 `valueModel`；发布后检查更新 `uptodate/1.1.0`；截图 `dist/macos-v1.1.0-home.png`
+
+## v4.6 · AI 解析按用户持久化与刷新恢复（v1.1.1）
+
+### 问题与根因
+- 用户反馈：详情页「AI 深度解析」生成后刷新页面内容丢失，且不同用户之间没有隔离。
+- 根因 1（前端）：`renderTalk` 优先使用 `talkRaw.insight`（桌面/静态数据包内嵌的本地解析），跳过 `GET /api/insight/{id}`，因此刷新后即使服务端有 AI 缓存也不会被读取（桌面端内置 `web-static/data/talks/*.json` 必然存在内嵌 `insight`）。
+- 根因 2（服务端）：AI 解析只缓存到全局 `data/insights/{id}.json`（或状态目录 `insights/`），未按用户隔离；一个账号生成会覆盖/影响其他账号。
+- 根因 3（交互）：生成成功未明确提示已保存，用户无法确认是否会保留。
+
+### 实现
+- **按用户持久化**：`pipeline/auth.py` 新增 `user_insights(user_id, talk_id, data, updated_at)` 表与 `get_user_insight / save_user_insight / delete_user_insight`（SQLite 文件随用户账号库：本地网页 `data/users.db`、桌面端状态目录 `users.db`；旧库自动 `CREATE TABLE IF NOT EXISTS` 迁移）。
+- **服务端缓存策略（`server.py` `/api/insight/{id}`）**：
+  - 登录用户 GET：优先返回自己的 AI 解析（`scope=user`）；若无个人缓存且存在 v1.1.0 及更早的共享 AI 缓存（无 `cacheScope=guest` 标记），首次访问自动迁移到当前账号并清理旧共享文件；否则只返回本地规则解析（`allow_ai=False`，绝不读取访客 AI 缓存）。
+  - 登录用户 POST（AI 生成）：结果写入 `user_insights`（`cacheScope=user`），不再写入共享 AI 缓存；缓存分支同样优先个人缓存。
+  - 未登录访客：沿用 `data/insights/{id}.json`，但写入时标记 `cacheScope=guest`，仅访客 GET 可见，登录用户完全隔离。
+- **解析缓存读取控制（`pipeline/insight.py`）**：`get_or_build_local_insight(..., allow_ai=False)` 忽略共享 AI 缓存、返回本地解析且不覆盖共享文件；新增 `delete_cached_insight`。
+- **前端刷新恢复（`site/js/views/talk.js`）**：`backendAvailable()` 为真时优先 `GET /api/insight/{id}` 读取服务端缓存（当前用户 AI / 本地），失败或静态模式下才回退数据包内嵌 `insight`；AI 生成成功 toast 明确「已生成并保存」。
+- **兼容与迁移**：旧版共享 AI 缓存自动归入首个访问它的登录账号；已存在的桌面端/本地 AI 结果不丢失；访客结果不污染用户账号。
+
+### 验证
+- pytest **33 passed**（新增 `user_insights` 双账号隔离/覆盖/删除断言、`allow_ai=False` 忽略共享 AI 且不覆盖文件、`delete_cached_insight` 断言）。
+- **本地网页版 API 实测**（临时账号 A/B/C + 访客）：
+  - A POST AI → `scope=user, engine=ai`；A GET（模拟刷新）→ `scope=user, engine=ai, cached=True`；A 再次 POST 非强制 → 命中个人缓存；
+  - B / C GET → `scope=local, engine=local`（看不到 A 的 AI 结果）；B 生成自己的 AI 后 A 仍保持自己的结果；
+  - 访客 POST AI → `scope=guest`；访客 GET → `scope=guest, engine=ai`；登录用户 B GET 仍为 `scope=local`（忽略访客缓存）；
+  - SQLite `user_insights` 仅存在 A/B 各自记录；临时账号与测试缓存已清理。
+- **本地网页版浏览器实测（Chrome CDP）**：临时账号登录 → 价值模型页点击「AI 生成价值模型」→ AI 渲染（原点「冒险的好奇心」、4 层、按钮变「重新生成 AI 价值模型」、toast「AI 价值模型已生成并保存」）→ `Page.reload` 刷新 → 仍显示 `AI 价值模型`、4 层、原点「冒险的好奇心」，`PERSIST_OK: true`。
+- **旧缓存迁移实测**（本地网页版）：写入无 `cacheScope` 的旧共享 AI 缓存 → 临时账号 GET → `scope=user, engine=ai`、旧模型保留且自动补齐 `valueModel`、旧共享文件被移除；再次 GET 命中个人缓存。
+- **macOS v1.1.1 已安装客户端**：`/Applications/TED Insight.app` 替换安装、`codesign --verify --deep --strict` 通过；`/api/health = 1.1.1`；登录林知远后 `GET /api/insight/66` → `scope=user, engine=ai, model=deepseek-flash`、5 层价值模型；再次 GET → `scope=user, cached=True`；`users.db` 表包含 `user_insights` 且旧共享 `insights/66.json` 已迁移清理。
+- **GitHub Pages**：`talk.js` 刷新优先级修复已推送（`3ba4ee16`）；线上 `site/js/views/talk.js` 已包含新逻辑与 `valueHtml`。
+- **CI / GitHub Release v1.1.1**：GitHub Actions 全流程 `success`（macos-15 + windows-latest + release）；Release v1.1.1 已发布并置为 latest（macOS `.app.tar.gz` 125.74MB + `.sig`、DMG 212.56MB、Windows setup 66.91MB + `.sig`、`latest.json`）；本地归档 Windows 安装包 67MB，sha256 `9418910854cdd8f9629901868ab6acaee120e60f371706fd92d0bf3f72411f8d`；macOS 本地 DMG 255MB sha256 `607e1f6a…`，更新包 127MB sha256 `8fd17077…`；`dist/latest.json` 指向 1.1.1。
+- **macOS v1.1.1 安装**：`/Applications/TED Insight.app` 替换为本地构建 v1.1.1，`codesign --verify --deep --strict` 通过；`/api/health=1.1.1`；旧 DeepSeek 5 层 AI 价值模型（66）迁移到 `user_insights`，`GET /api/insight/66` 返回 `scope=user, engine=ai, model=deepseek-flash, cached=True`；旧共享 `insights/66.json` 已移除。

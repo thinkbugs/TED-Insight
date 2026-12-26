@@ -10,15 +10,16 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 源码仓库：`https://github.com/thinkbugs/TED-Insight`
 正式发布页：`https://github.com/thinkbugs/TED-Insight/releases`
 
-**本地构建产物与最新 Release（v1.1.0）**
-- macOS `dist/TED-Insight-macOS-arm64-1.1.0.dmg` · 258MB · sha256 `985bbb05dc29da277cbc1f82bf751dd3a1cd1c26c4f6f9d63e12f6bfd224b9f0`（GitHub Release 同版 DMG 206.47MB 由 CI 构建）
-- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.1.0.app.tar.gz` · 127MB · sha256 `86c3b4167107b251c3e02640ab33a8df76f2f961a0fba2bae36e9be1549e1a21`（+ `.sig`）
-- Windows 安装包 `dist/TED-Insight-Windows-x64-1.1.0-setup.exe` · 67MB · sha256 `7b4f873187a6b2e3fb5aa2fcc330edfd16836ebcbab2041381192ed033a06f35`（+ `.sig`，由 CI `windows-latest` 构建）
-- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.1.0，`pub_date=2026-12-26T07:48:56Z`）
-- GitHub Release v1.1.0（CI 全流程 `success`：macOS build + Windows build + release）已上传 macOS `.app.tar.gz` + `.sig`、DMG、Windows 安装包 + `.sig`、`latest.json`；Release 说明已补充价值模型亮点
+**本地构建产物与最新 Release（v1.1.1）**
+- macOS `dist/TED-Insight-macOS-arm64-1.1.1.dmg` · 255MB · sha256 `607e1f6ac453865577b5e4137721a730bbbdf23e91d4a6e4d688427e080c307f`（GitHub Release 同版 DMG 212.56MB 由 CI 构建）
+- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.1.1.app.tar.gz` · 127MB · sha256 `8fd17077e7c355e88fcd9f1ba2b66f8f3482a5ff63444896186b65f1a1a92320`（+ `.sig`）
+- Windows 安装包 `dist/TED-Insight-Windows-x64-1.1.1-setup.exe` · 67MB · sha256 `9418910854cdd8f9629901868ab6acaee120e60f371706fd92d0bf3f72411f8d`（+ `.sig`，由 CI `windows-latest` 构建）
+- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.1.1，`pub_date=2026-12-26T08:12:45Z`）
+- GitHub Release v1.1.1（CI 全流程 `success`：macOS build + Windows build + release）已上传 macOS `.app.tar.gz` + `.sig`、DMG、Windows 安装包 + `.sig`、`latest.json`；Release 说明已补充按用户持久化修复亮点
 - 实测截图：`dist/macos-v1.1.0-home.png`；Windows 真机 X-Books 归档：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`（历史 v1.0.2 截图保留 `dist/windows-v1.0.2-*.png`）
 - v1.0.2 修复：**Windows 黑屏 404 根因**——Tauri `resource_dir()` 返回 `\\?\C:\...` 扩展路径，与 Python `http.server` 的 `/` 拼接后目录判断失败；现 Rust 侧 `strip_verbatim()` + Python 侧 `_win_clean_path()` 双重剥离，`GET /` 恢复 200。**Windows 无边框无系统菜单**：`decorations(false)` + 顶栏可拖拽（`/api/desktop/window/drag` → Rust `start_dragging`）+ 双击最大化 + 右上角自定义最小化/最大化/关闭按钮（`/api/desktop/window/*` 文件桥）；macOS 保留原生标题栏与菜单。
 - v1.0.3 修复：**推理模型（如 DeepSeek `deepseek-flash` / reasoner）AI 生成失败**：推理内容会先消耗 max_tokens，导致正式 JSON 被截断（`finish_reason=length`）或 `content` 为空。修复：输出预算提升（深度解析/演讲稿 8192、趋势 4096、连接测试 256）；检测 `finish_reason=length`/空内容自动提升至 16000 重试一次；稳健 JSON 解析（`<think>`、Markdown 围栏、前后说明文字、`raw_decode`、分段 content）；更清晰的截断/空内容错误提示。
+- v1.1.1 修复：**AI 深度解析刷新后丢失 + 按用户隔离持久化**——详情页加载优先读取服务端缓存（当前用户的 AI 解析 / 本地解析）而非数据包内嵌本地解析，刷新/再次访问/重启后 AI 结果仍在；登录用户的 AI 解析写入状态目录 `users.db` 的 `user_insights` 表（`user_id + talk_id` 独立保存），不同账号互不可见；v1.1.0 及更早的共享 AI 缓存首次访问自动迁移到当前登录账号；未登录访客 AI 结果标记 `cacheScope=guest` 仅访客可见。
 - v1.1.0 新增：**价值模型（Value Model）**——详情页「认知架构」后新增「价值模型」Tab（`?tab=value`）。以「自我链路 → 关系链路 → 生存链路 → 组织链路 → 社会链路 → 环境链路」由内向外呈现一场演讲的层层价值结构：价值原点卡 + 同心圆 SVG + 每层解决什么问题 / 创造什么价值 / 价值链节点（原句证据可点击跳转播放）/ 相关的人与群体 + 价值传导 + 张力与取舍 + 落地建议；本地规则确定性生成 3–5 层，或一键 AI 生成 4–5 层（`valueModel` 纳入 insight schema 与旧缓存自动补齐）；同时增强 AI 输出预算 16000/24000 两档重试与网络瞬断重试，静态数据全量重导出并同步 Pages / macOS / Windows。
 
 ---
@@ -53,7 +54,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 3. **数据目录分离**（状态目录可写，内容包只读）：
    - 内置内容：`Resources/web-static/`（382MB，7772 场 + 目录 + 站点数据 + `update-manifest.json`）
    - 状态目录：`app_data_dir`（macOS `~/Library/Application Support/com.tedinsight.desktop`；Windows `%APPDATA%\com.tedinsight.desktop`）
-     - `users.db`：首次启动从 `Resources/backend/seed-users.db` 复制（自带 5 个测试账号，无覆盖风险）
+     - `users.db`：首次启动从 `Resources/backend/seed-users.db` 复制（自带 5 个测试账号，无覆盖风险）；含 `user_data`（学习数据同步）与 `user_insights`（按用户隔离的 AI 解析缓存）
      - `overlay/data/...`：增量更新覆盖层（优先于内置内容）
      - `insights/`、`site/trends_ai.json`：AI/解析缓存
      - `sync-state.json`、`app-status.json`、`app-request.json`、`window-state.json`、`logs/backend.log`
@@ -73,7 +74,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 |---|---|---|
 | 账号注册 / 登录 / 退出 / 会话 | `/api/auth/*` + SQLite `users.db` | PBKDF2-HMAC-SHA256 加盐；HttpOnly Cookie 30 天 |
 | 个人资料 / 改密 / 学习数据同步 | `/api/auth/profile` `/api/auth/password` `/api/user/data` | 设置/进度/历史/收藏/生词/演讲稿/笔记 |
-| AI 深度解析 | `POST /api/insight/{id}` | 任意 OpenAI 兼容接口；含 AI 价值模型（从自我出发 4–5 层链路 + 节点/问题/价值/利益相关方/传导/张力），失败回退本地规则解析 |
+| AI 深度解析 | `POST /api/insight/{id}` | 任意 OpenAI 兼容接口；含 AI 价值模型（从自我出发 4–5 层链路 + 节点/问题/价值/利益相关方/传导/张力），失败回退本地规则解析；结果按用户持久化到 `user_insights`，刷新/重启自动恢复 |
 | AI 演讲稿工坊 | `POST /api/speech` | 结合参考演讲模型生成结构、修辞、逐段稿 |
 | AI 趋势研判 | `POST /api/trends/ai` | 结果缓存到状态目录 |
 | AI 连接测试 | `POST /api/ai/test` | 设置页可配 Base URL / Key / 模型 |
@@ -206,6 +207,7 @@ CI（`.github/workflows/desktop-build.yml`）：
 - GitHub Pages 线上验证：`https://callmind.yunti.uno/TED-Insight/#/talk/66?tab=value` 静态版正常渲染（4 层 13 节点，同心圆，点击原句可跳转）；`data/talks/66.json` 含 `valueModel`，`site/js/views/talk.js` 含 `valueHtml`。
 - 已安装 macOS v1.1.0：`/Applications/TED Insight.app` 替换后 `codesign --verify --deep --strict` 通过，`/api/health` 返回 `appVersion=1.1.0, dataVersion=2.1.0`；内置 sidecar 直接验证 `/api/insight/66` 返回本地 `valueModel`；旧缓存 652 自动补全 `valueModel`；首页截图 `dist/macos-v1.1.0-home.png`；发布后应用检查更新状态为 `uptodate / 1.1.0`。
 - CI 全流程 `success`（macOS build 6min → Windows build → release）：release v1.1.0 已含 macOS `.app.tar.gz` + `.sig`、DMG、Windows 安装包 + `.sig`、`latest.json`；Release 说明已补充价值模型亮点。
+- **v1.1.1 按用户持久化验证**：本地网页版临时双账号 API/CDP 实测（A 生成后刷新仍为 AI、B/C 只见本地解析、访客缓存隔离、旧共享 AI 缓存自动迁移至当前账号）；macOS v1.1.1 已安装 `/Applications/TED Insight.app`，`/api/health=1.1.1`，登录林知远后 `GET /api/insight/66` 返回 `scope=user, engine=ai, model=deepseek-flash`（旧 5 层 AI 价值模型成功迁移到 `user_insights` 并清理旧共享文件），再次 GET 返回 `cached=True`。
 - **Windows 真机 X-Books（Windows 11 x64）v1.1.0**：真实自动更新 v1.0.2 → v1.1.0 成功（约 90s，`app-status = uptodate/1.1.0`）；`GET /` 200 含 `TED Insight`；`/api/health` = `appVersion 1.1.0 / desktop true / talks 7772 / dataVersion 2.1.0`；sidecar 命令行无 `\\?\`；`web-static` 383MB，全量扫描 **7772/7772 均含 `valueModel`**；`66.json` 含 4 层（自我/关系/组织/社会）+ origin/links/problems/tensions/applications；`site/js/views/talk.js` 含 `valueHtml` 与 `价值模型`。WebView2 CDP 实测价值模型页完整渲染：H2 标题、价值原点卡（创造力）、同心圆 4 环、4 层链路、13 个节点卡、18 个利益相关者 chip、3 条传导、3 组张力、2 个建议面板；点击「听原句」视频 `currentTime` 0 → **23.997s**（readyState=4）；最大化 `IsZoomed` true↔false 正常；窗口无系统标题栏/菜单栏且自定义按钮可见。截图：`D:\codeX\ted-player\ted-win-v110-home.png`（PrintWindow，锁屏会话）与 `ted-win-v110-value.png`、`ted-win-v110-value-max.png`（临时 WebView2 调试端口经 CDP 截取，随后已关闭调试实例并正常重启）。
 
 **真实 `.app` WKWebView 探针（`TED_SMOKE_LOG`，两阶段）**
