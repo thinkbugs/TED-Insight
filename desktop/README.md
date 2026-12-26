@@ -15,6 +15,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 - macOS 更新包 `dist/TED-Insight-macOS-arm64-1.0.3.app.tar.gz` · 109MB · sha256 `6f7bcbe31ec6f25cd520341445d045eea8a89bba049ecee5caca24ee3e7c643a`（+ `.sig`）
 - Windows 安装包 `dist/TED-Insight-Windows-x64-1.0.3-setup.exe` · 65MB · sha256 `fd496e39fc62567c2e3cdcfbd03a7cf763206351cd9c3fa5cb4ec8b242915f16`（+ `.sig`，由 CI `windows-latest` 构建）
 - `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.0.3）
+- GitHub Release v1.0.3 已上传 `.app.tar.gz` + `.sig`、Windows 安装包 + `.sig`、`latest.json`（macOS DMG 归档于本地 `dist/`；上传通道对大 DMG 过慢）
 - Windows 实测截图：`dist/windows-v1.0.2-home.png`、`dist/windows-v1.0.2-detail-max.png`
 - v1.0.2 修复：**Windows 黑屏 404 根因**——Tauri `resource_dir()` 返回 `\\?\C:\...` 扩展路径，与 Python `http.server` 的 `/` 拼接后目录判断失败；现 Rust 侧 `strip_verbatim()` + Python 侧 `_win_clean_path()` 双重剥离，`GET /` 恢复 200。**Windows 无边框无系统菜单**：`decorations(false)` + 顶栏可拖拽（`/api/desktop/window/drag` → Rust `start_dragging`）+ 双击最大化 + 右上角自定义最小化/最大化/关闭按钮（`/api/desktop/window/*` 文件桥）；macOS 保留原生标题栏与菜单。
 - v1.0.3 修复：**推理模型（如 DeepSeek `deepseek-flash` / reasoner）AI 生成失败**：推理内容会先消耗 max_tokens，导致正式 JSON 被截断（`finish_reason=length`）或 `content` 为空。修复：输出预算提升（深度解析/演讲稿 8192、趋势 4096、连接测试 256）；检测 `finish_reason=length`/空内容自动提升至 16000 重试一次；稳健 JSON 解析（`<think>`、Markdown 围栏、前后说明文字、`raw_decode`、分段 content）；更清晰的截断/空内容错误提示。

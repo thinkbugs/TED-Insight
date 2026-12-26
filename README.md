@@ -387,7 +387,7 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力�
 - 二次启动（`phase=2`）：Cookie 登录态保持（`chip_name=林知远`）；设置页桌面更新卡片显示 `v1.0.0` / 数据 `v2.1.0` / 覆盖层状态；检查数据更新提示「发现更新：2 个文件变更 · 约 3.3 MB」，点击应用后覆盖层写入 `data/index.json`、`data/talks/66.json` 并热刷新为更新内容；检查应用更新提示 GitHub Releases 通道（正式发布后为「已是最新」）。
 - 数据增量算法（Mock 远端）：7783 文件中仅下载 2 个变更（3.45MB）；二次检查 0 变更；远端回退时裁剪 2 个覆盖文件恢复内置版本。
 - 父进程看门狗：强杀应用后 sidecar 2 秒内自动退出、端口释放。
-- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`（latest=v1.0.3，含 macOS DMG + `.app.tar.gz(.sig)`、Windows NSIS 安装包 + `.sig`、`latest.json`）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1 与 **Windows 真机 X-Books v1.0.1 → v1.0.2** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
+- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`（latest=v1.0.3；v1.0.3 包含 macOS 自动更新包 `.app.tar.gz(.sig)`、Windows NSIS 安装包 + `.sig`、`latest.json`，macOS 完整 DMG 归档于本地 `dist/`）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1 与 **Windows 真机 X-Books v1.0.1 → v1.0.2** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
 - **Windows 真机修复（v1.0.2）**：修复 Tauri `\\?\` 扩展路径导致 Python 静态服务 `GET /` 404 的黑屏问题；Windows 改为无边框 + 无系统菜单，顶栏可拖拽/双击最大化，右上角自定义最小化/最大化/关闭按钮；在 X-Books（Windows 11）实测首页/详情页渲染、HLS 出画、最大化/还原与自动更新全部通过（截图 `dist/windows-v1.0.2-*.png`）。
 - **AI 推理模型修复（v1.0.3）**：修复 DeepSeek `deepseek-flash` 等推理模型先消耗 `reasoning_content` 导致输出预算不足、JSON 截断/为空的问题——预算提升 + `finish_reason=length`/空内容自动升至 16000 重试 + 稳健 JSON 解析；已在已安装的 macOS v1.0.3 客户端实测 `/api/ai/test` 与 `/api/insight/652` 生成成功（`engine=ai`，结果已缓存）。
 
