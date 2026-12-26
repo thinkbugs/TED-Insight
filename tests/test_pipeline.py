@@ -454,6 +454,15 @@ def test_value_model_ai_merge_and_backfill(tmp_path, monkeypatch):
     assert len(got["valueModel"]["layers"]) >= 3
     cached = json.loads((tmp_path / "194922.json").read_text(encoding="utf-8"))
     assert cached.get("valueModel", {}).get("layers")
+    # allow_ai=False：已登录用户不读取访客共享 AI 缓存，且不覆盖共享文件
+    guest_ai = {"talkId": "194922", "engine": "ai", "cacheScope": "guest", "core": ins["core"], "valueModel": ins["valueModel"]}
+    (tmp_path / "194922.json").write_text(json.dumps(guest_ai, ensure_ascii=False), encoding="utf-8")
+    local_only = INS.get_or_build_local_insight("194922", save=False, allow_ai=False)
+    assert local_only["engine"] == "local"
+    assert json.loads((tmp_path / "194922.json").read_text(encoding="utf-8"))["engine"] == "ai"
+    assert INS.get_or_build_local_insight("194922", save=False, allow_ai=True)["engine"] == "ai"
+    INS.delete_cached_insight("194922")
+    assert not (tmp_path / "194922.json").exists()
 
 
 def test_site_data_and_caches_integrity():
@@ -496,6 +505,19 @@ def test_auth_system_full_cycle(monkeypatch, tmp_path):
     AUTH.set_user_data(u["id"], "drafts", [{"id": "d1", "title": "测试"}])
     data = AUTH.get_user_data(u["id"])
     assert data["favTalks"][0]["id"] == "194922" and data["drafts"][0]["id"] == "d1"
+    # 按用户隔离的 AI 解析缓存
+    u2 = AUTH.create_user("Other@Example.com", "password456", "另一用户")
+    assert AUTH.get_user_insight(u["id"], "66") is None
+    AUTH.save_user_insight(u["id"], "66", {"engine": "ai", "cacheScope": "user", "core": {"oneLiner": "A1"}})
+    AUTH.save_user_insight(u["id"], "66", {"engine": "ai", "cacheScope": "user", "core": {"oneLiner": "A2"}})
+    assert AUTH.get_user_insight(u["id"], "66")["core"]["oneLiner"] == "A2"
+    assert AUTH.get_user_insight(u2["id"], "66") is None
+    AUTH.save_user_insight(u2["id"], "66", {"engine": "ai", "core": {"oneLiner": "B1"}})
+    assert AUTH.get_user_insight(u["id"], "66")["core"]["oneLiner"] == "A2"
+    assert AUTH.get_user_insight(u2["id"], "66")["core"]["oneLiner"] == "B1"
+    AUTH.delete_user_insight(u2["id"], "66")
+    assert AUTH.get_user_insight(u2["id"], "66") is None
+    assert AUTH.get_user_insight(u["id"], "66")["core"]["oneLiner"] == "A2"
 
     with pytest.raises(ValueError):
         AUTH.change_password(u["id"], "wrong", "newpass456")

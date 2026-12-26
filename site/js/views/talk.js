@@ -69,7 +69,9 @@ export async function renderTalk(root, rawId, params = {}) {
   let talkRaw, insight;
   try {
     talkRaw = await fetchTalkJson(id);
-    insight = talkRaw.insight || null;
+    // 本地完整版/桌面端：服务端解析（当前用户的 AI 解析 / 本地解析）优先于数据包内嵌的本地解析，保证刷新后仍能看到 AI 结果
+    if (backendAvailable()) insight = await fetchInsight(id).catch(() => null);
+    if (!insight) insight = talkRaw.insight || null;
     if (!insight) insight = await fetchInsight(id).catch(() => null);
   } catch (e) {
     root.innerHTML = `<div class="container"><div class="empty-state"><h3>无法加载这场演讲</h3><p class="muted">${esc(e.message)}</p><div style="margin-top:16px"><a class="btn" href="#/discover">返回发现</a></div></div></div>`;
@@ -1144,7 +1146,7 @@ export async function renderTalk(root, rawId, params = {}) {
         paintCore();
         paintTab();
         if (res.warning) toast(res.warning, 4200);
-        else toast(insight.engine === 'ai' ? (activeTab === 'value' ? 'AI 价值模型已生成' : 'AI 深度解析已生成') : '解析已更新', 2000);
+        else toast(insight.engine === 'ai' ? (activeTab === 'value' ? 'AI 价值模型已生成并保存' : 'AI 深度解析已生成并保存') : '解析已更新', 2000);
       }
     } catch (err) {
       aiWarn = `AI 生成失败：${err.message}`;

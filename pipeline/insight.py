@@ -1556,9 +1556,19 @@ def save_insight(talk_id: str, data: dict) -> None:
     tmp.replace(p)
 
 
-def get_or_build_local_insight(talk_id: str, save: bool = True) -> dict:
+def delete_cached_insight(talk_id: str) -> None:
+    try:
+        insight_cache_path(talk_id).unlink()
+    except FileNotFoundError:
+        pass
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def get_or_build_local_insight(talk_id: str, save: bool = True, allow_ai: bool = True) -> dict:
+    """读取解析缓存；allow_ai=False 时忽略共享 AI 缓存（用于隔离其他用户/访客的 AI 结果）。"""
     cached = load_cached_insight(talk_id)
-    if cached:
+    if cached and (allow_ai or cached.get("engine") != "ai"):
         vm = cached.get("valueModel")
         if not (isinstance(vm, dict) and vm.get("layers")):
             try:
@@ -1572,6 +1582,6 @@ def get_or_build_local_insight(talk_id: str, save: bool = True) -> dict:
     talk = load_talk(talk_id)
     meta = talk_meta(talk)
     ins = build_local_insight(talk, meta)
-    if save:
+    if save and cached is None:
         save_insight(talk_id, ins)
     return ins

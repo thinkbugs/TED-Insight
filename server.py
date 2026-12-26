@@ -401,11 +401,41 @@ class Handler(SimpleHTTPRequestHandler):
         # /api/insight/<id>
         m = re.match(r"^/api/insight/([^/]+)$", path)
         if m:
+            from pipeline import auth as AUTH
             tid = urllib.parse.unquote(m.group(1))
+            user = self._current_user()
+            uid = user["id"] if user else None
             if method == "GET":
                 try:
+                    if uid:
+                        personal = AUTH.get_user_insight(uid, tid)
+                        if personal:
+                            had_vm = isinstance(personal.get("valueModel"), dict) and bool(personal["valueModel"].get("layers"))
+                            if not had_vm:
+                                talk = INS.load_talk(tid)
+                                INS.ensure_value_model(personal, talk, INS.talk_meta(talk))
+                                if personal.get("valueModel"):
+                                    AUTH.save_user_insight(uid, tid, personal)
+                            return self._send_json(200, {"ok": True, "insight": personal, "cached": True, "scope": "user"})
+                        legacy = INS.load_cached_insight(tid)
+                        if legacy and legacy.get("engine") == "ai" and legacy.get("cacheScope") != "guest":
+                            # v1.1.0 及更早的共享 AI 缓存：首次访问时迁移到当前账号，避免丢结果/跨账号泄漏
+                            talk = INS.load_talk(tid)
+                            INS.ensure_value_model(legacy, talk, INS.talk_meta(talk))
+                            try:
+                                AUTH.save_user_insight(uid, tid, legacy)
+                                INS.delete_cached_insight(tid)
+                            except Exception:  # noqa: BLE001
+                                pass
+                            return self._send_json(200, {"ok": True, "insight": legacy, "cached": True, "scope": "user"})
+                        # 已登录用户绝不读取访客共享 AI 缓存，只返回本地解析或自己的缓存
+                        data = INS.get_or_build_local_insight(tid, allow_ai=False)
+                        return self._send_json(200, {"ok": True, "insight": data, "scope": "local"})
                     data = INS.get_or_build_local_insight(tid)
-                    return self._send_json(200, {"ok": True, "insight": data})
+                    return self._send_json(200, {
+                        "ok": True, "insight": data,
+                        "scope": "guest" if data.get("engine") == "ai" else "local",
+                    })
                 except FileNotFoundError:
                     return self._send_json(404, {"ok": False, "error": f"talk {tid} not found"})
                 except Exception as e:  # noqa: BLE001
@@ -419,34 +449,62 @@ class Handler(SimpleHTTPRequestHandler):
                     meta = INS.talk_meta(talk)
                 except FileNotFoundError:
                     return self._send_json(404, {"ok": False, "error": f"talk {tid} not found"})
-                cached = INS.load_cached_insight(tid)
-                has_key = bool((cfg.get("apiKey") or cfg.get("api_key") or os.environ.get("OPENAI_API_KEY")))
+                global_cached = INS.load_cached_insight(tid)
+                cached = None
+                scope = "local"
+                migrated_legacy = False
+                if uid:
+                    cached = AUTH.get_user_insight(uid, tid)
+                    if cached:
+                        scope = "user"
+                    elif global_cached and global_cached.get("engine") == "ai" and global_cached.get("cacheScope") != "guest":
+                        cached = global_cached
+                        scope = "user"
+                        migrated_legacy = True
+                else:
+                    cached = global_cached
+                    if cached and cached.get("engine") == "ai":
+                        scope = "guest"
                 if cached:
                     had_vm = isinstance(cached.get("valueModel"), dict) and bool(cached["valueModel"].get("layers"))
                     INS.ensure_value_model(cached, talk, meta)
-                    if not had_vm and cached.get("valueModel"):
+                    if uid and scope == "user":
+                        try:
+                            AUTH.save_user_insight(uid, tid, cached)
+                            if migrated_legacy:
+                                INS.delete_cached_insight(tid)
+                        except Exception:  # noqa: BLE001
+                            pass
+                    elif not uid and not had_vm and cached.get("valueModel"):
                         try:
                             INS.save_insight(tid, cached)
                         except Exception:  # noqa: BLE001
                             pass
                 if cached and cached.get("engine") == "ai" and not force:
-                    return self._send_json(200, {"ok": True, "insight": cached, "cached": True})
+                    return self._send_json(200, {"ok": True, "insight": cached, "cached": True, "scope": scope})
                 local = (cached if cached and cached.get("engine") == "local" else None) or \
                     INS.build_local_insight(talk, meta)
+                has_key = bool((cfg.get("apiKey") or cfg.get("api_key") or os.environ.get("OPENAI_API_KEY")))
                 if not has_key:
-                    if not cached:
-                        INS.save_insight(tid, local)
                     return self._send_json(200, {
                         "ok": True, "insight": cached or local, "cached": bool(cached),
+                        "scope": scope if cached else "local",
                         "warning": "未配置 AI Key：当前展示本地规则解析。到「我的 → 设置」填写 OpenAI 兼容 Key 后可生成 AI 深度解析。",
                     })
                 try:
                     data = INS.generate_ai_insight(talk, meta, cfg, local=local)
-                    INS.save_insight(tid, data)
-                    return self._send_json(200, {"ok": True, "insight": data, "cached": False})
+                    data["cacheScope"] = "user" if uid else "guest"
+                    if uid:
+                        AUTH.save_user_insight(uid, tid, data)
+                        final_scope = "user"
+                    else:
+                        INS.save_insight(tid, data)
+                        final_scope = "guest"
+                    return self._send_json(200, {"ok": True, "insight": data, "cached": False, "scope": final_scope})
                 except Exception as e:  # noqa: BLE001
                     return self._send_json(200, {
                         "ok": True, "insight": cached or local, "cached": bool(cached),
+                        "scope": scope if cached else "local",
                         "warning": f"AI 生成失败，已回退本地解析：{str(e)[:240]}",
                     })
 

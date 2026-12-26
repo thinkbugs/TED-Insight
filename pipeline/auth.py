@@ -1,6 +1,6 @@
 """本地账号与用户资料体系：SQLite + PBKDF2 密码哈希 + 服务端会话 Cookie。
 
-表：users（账号资料）/ sessions（会话）/ user_data（学习数据同步：收藏、生词、进度、演讲稿、设置…）
+表：users（账号资料）/ sessions（会话）/ user_data（学习数据同步：收藏、生词、进度、演讲稿、设置…）/ user_insights（按用户隔离的 AI 深度解析缓存）
 数据库文件：data/users.db
 """
 from __future__ import annotations
@@ -67,6 +67,13 @@ def init_db() -> None:
             value TEXT NOT NULL,
             updated_at INTEGER NOT NULL,
             PRIMARY KEY (user_id, key)
+        );
+        CREATE TABLE IF NOT EXISTS user_insights (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            talk_id TEXT NOT NULL,
+            data TEXT NOT NULL,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (user_id, talk_id)
         );
         CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
         """)
@@ -307,6 +314,52 @@ def set_user_data(user_id: int, key: str, value) -> None:
             "INSERT INTO user_data(user_id,key,value,updated_at) VALUES(?,?,?,?) "
             "ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
             (user_id, key, raw, int(time.time())))
+        con.commit()
+    finally:
+        con.close()
+
+
+# ---------------------------------------------------------------- 按用户 AI 解析缓存
+
+def get_user_insight(user_id: int, talk_id: str) -> dict | None:
+    init_db()
+    con = _conn()
+    try:
+        row = con.execute(
+            "SELECT data FROM user_insights WHERE user_id=? AND talk_id=?",
+            (user_id, str(talk_id))).fetchone()
+    finally:
+        con.close()
+    if not row:
+        return None
+    try:
+        data = json.loads(row["data"])
+        return data if isinstance(data, dict) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def save_user_insight(user_id: int, talk_id: str, data: dict) -> None:
+    raw = json.dumps(data, ensure_ascii=False)
+    if len(raw) > 2_500_000:
+        raise ValueError("解析结果过大")
+    init_db()
+    con = _conn()
+    try:
+        con.execute(
+            "INSERT INTO user_insights(user_id,talk_id,data,updated_at) VALUES(?,?,?,?) "
+            "ON CONFLICT(user_id,talk_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
+            (user_id, str(talk_id), raw, int(time.time())))
+        con.commit()
+    finally:
+        con.close()
+
+
+def delete_user_insight(user_id: int, talk_id: str) -> None:
+    init_db()
+    con = _conn()
+    try:
+        con.execute("DELETE FROM user_insights WHERE user_id=? AND talk_id=?", (user_id, str(talk_id)))
         con.commit()
     finally:
         con.close()
