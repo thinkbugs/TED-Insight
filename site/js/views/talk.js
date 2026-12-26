@@ -129,6 +129,7 @@ export async function renderTalk(root, rawId, params = {}) {
         <div class="talk-actions">
           <button class="btn sm ghost" type="button" data-fav-talk>${icon('star')} <span>收藏演讲</span></button>
           <button class="btn sm ghost" type="button" data-copy-url>${icon('share')} 分享</button>
+          <a class="btn sm ghost" href="#/english?talk=${encodeURIComponent(viewTalk.id)}">${icon('layers')} 英语工坊</a>
           <button class="btn sm ghost" type="button" id="btnClassicRead">${icon('book')} 经典精读模式</button>
         </div>
       </div>
@@ -189,7 +190,7 @@ export async function renderTalk(root, rawId, params = {}) {
             <span class="pill">${fmtDuration(viewTalk.durationMs)}</span>
             <span class="pill" id="mediaPill">${viewTalk.youtubeId ? 'YouTube 外链' : (viewTalk.media || '').endsWith('.mp4') ? '本地 mp4' : '在线 HLS'}</span>
             <span class="spacer"></span>
-            ${sentences.length ? `<span class="muted small">点击任意英文词可查词 · 点击句子可跳转</span>` : ''}
+            ${sentences.length ? `<span class="muted small">点击任意英文词可查词 · 点击句子可跳转 · <a class="link-btn" href="#/english?talk=${encodeURIComponent(viewTalk.id)}">进入英语工坊</a></span>` : ''}
           </div>
         </div>
 

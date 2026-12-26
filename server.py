@@ -508,6 +508,80 @@ class Handler(SimpleHTTPRequestHandler):
                         "warning": f"AI 生成失败，已回退本地解析：{str(e)[:240]}",
                     })
 
+        # /api/english/ai/<id>  — 英语工坊 AI 精读包（按用户隔离持久化；访客缓存独立）
+        m = re.match(r"^/api/english/ai/([^/]+)$", path)
+        if m:
+            from pipeline import auth as AUTH
+            from pipeline import english as EN
+            tid = urllib.parse.unquote(m.group(1))
+            cache_key = f"english:{tid}"
+            user = self._current_user()
+            uid = user["id"] if user else None
+            if method == "GET":
+                try:
+                    if uid:
+                        pack = AUTH.get_user_insight(uid, cache_key)
+                        if pack:
+                            return self._send_json(200, {"ok": True, "pack": pack, "cached": True, "scope": "user"})
+                        return self._send_json(200, {"ok": True, "pack": None, "scope": "local"})
+                    pack = EN.load_guest_pack(STATE, tid)
+                    if pack:
+                        return self._send_json(200, {"ok": True, "pack": pack, "cached": True, "scope": "guest"})
+                    return self._send_json(200, {"ok": True, "pack": None, "scope": "local"})
+                except Exception as e:  # noqa: BLE001
+                    return self._send_json(500, {"ok": False, "error": str(e)[:300]})
+            if method == "POST":
+                body = self._read_body()
+                force = bool(body.get("force"))
+                cfg = body.get("settings") or body.get("cfg") or {}
+                try:
+                    talk = INS.load_talk(tid)
+                    meta = INS.talk_meta(talk)
+                except FileNotFoundError:
+                    return self._send_json(404, {"ok": False, "error": f"talk {tid} not found"})
+                cached = AUTH.get_user_insight(uid, cache_key) if uid else EN.load_guest_pack(STATE, tid)
+                if cached and not force:
+                    return self._send_json(200, {"ok": True, "pack": cached, "cached": True,
+                                                 "scope": "user" if uid else "guest"})
+                has_key = bool((cfg.get("apiKey") or cfg.get("api_key") or os.environ.get("OPENAI_API_KEY")))
+                if not has_key:
+                    return self._send_json(400, {"ok": False, "error": "未配置 AI Key：请到「我的空间 → 偏好与 AI」填写 API Key"})
+                try:
+                    insight = INS.get_or_build_local_insight(tid, allow_ai=False)
+                    pack = EN.generate_ai_english_pack(talk, meta, insight, cfg)
+                    pack["cacheScope"] = "user" if uid else "guest"
+                    if uid:
+                        AUTH.save_user_insight(uid, cache_key, pack)
+                    else:
+                        EN.save_guest_pack(STATE, tid, pack)
+                    return self._send_json(200, {"ok": True, "pack": pack, "cached": False,
+                                                 "scope": "user" if uid else "guest"})
+                except Exception as e:  # noqa: BLE001
+                    return self._send_json(200, {"ok": False, "error": f"AI 生成失败：{str(e)[:260]}"})
+
+        # POST /api/english/create — 英语工坊英文创作（演讲 / 短文 / 摘要 / 社交帖）
+        if path == "/api/english/create" and method == "POST":
+            from pipeline import english as EN
+            body = self._read_body()
+            cfg = body.get("settings") or body.get("cfg") or {}
+            has_key = bool((cfg.get("apiKey") or cfg.get("api_key") or os.environ.get("OPENAI_API_KEY")))
+            if not has_key:
+                return self._send_json(400, {"ok": False, "error": "未配置 AI Key：请到「我的空间 → 偏好与 AI」填写 API Key"})
+            ref_id = str(body.get("referenceId") or body.get("talkId") or "").strip()
+            ref_talk, ref_meta, ref_insight = None, {}, {}
+            if ref_id:
+                try:
+                    ref_talk = INS.load_talk(ref_id)
+                    ref_meta = INS.talk_meta(ref_talk)
+                    ref_insight = INS.get_or_build_local_insight(ref_id, allow_ai=False)
+                except Exception:  # noqa: BLE001
+                    ref_talk, ref_meta, ref_insight = None, {}, {}
+            try:
+                doc = EN.generate_english_creation(body, cfg, ref_talk, ref_meta, ref_insight)
+                return self._send_json(200, {"ok": True, "doc": doc})
+            except Exception as e:  # noqa: BLE001
+                return self._send_json(200, {"ok": False, "error": f"AI 创作失败：{str(e)[:260]}"})
+
         # POST /api/speech
         if path == "/api/speech" and method == "POST":
             body = self._read_body()

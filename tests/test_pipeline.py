@@ -465,6 +465,61 @@ def test_value_model_ai_merge_and_backfill(tmp_path, monkeypatch):
     assert not (tmp_path / "194922.json").exists()
 
 
+def test_english_lab_pipeline_and_guest_cache(monkeypatch, tmp_path):
+    from pipeline import english as EN
+    from pipeline import insight as INS
+    talk = INS.load_talk("194922")
+    meta = INS.talk_meta(talk)
+    insight = INS.build_local_insight(talk, meta)
+    pack_json = json.dumps({
+        "overview": "AI 英语精读总览",
+        "level": "B2",
+        "learningGoals": ["掌握核心词", "能复述逻辑"],
+        "vocab": [
+            {"word": "future", "ipa": "/ˈfjuːtʃə/", "pos": "noun", "meaningZh": "未来",
+             "inContext": "语境义", "collocations": ["the future of"], "wordFamily": "futures", "example": "The future depends on us."},
+            "not-a-word",
+        ],
+        "chunks": [{"phrase": "the future of art", "meaningZh": "艺术的未来", "usage": "主题短语", "example": "The future of art is open."}, "plain chunk"],
+        "patterns": [{"pattern": "It is not about …, it is about …", "meaningZh": "关键不在…而在…", "function": "对比", "example": "It is not about tools, it is about people."}],
+        "logicBridge": [{"stage": "自我链路", "englishMove": "Name a personal tension", "explanation": "先讲自己的冲突", "usefulPhrases": ["I used to think…"]}],
+        "speakingTips": ["停顿后再给观点"],
+        "writingFrames": [{"name": "重定义", "frame": "It is not about …, it is about …", "usage": "开头"}],
+        "quiz": [{"question": "The ______ depends on us.", "options": ["future", "futures", "futural", "futurely"], "answer": 5, "explanation": "需要名词"}],
+        "studyPlan": ["精读第一段", "掌握 8 个词"],
+    }, ensure_ascii=False)
+    monkeypatch.setattr(EN.INS, "call_chat", lambda *a, **k: pack_json)
+    pack = EN.generate_ai_english_pack(talk, meta, insight, {"apiKey": "k", "model": "mock-en", "baseUrl": "http://x/v1"})
+    assert pack["engine"] == "ai" and pack["model"] == "mock-en" and pack["overview"]
+    assert len(pack["vocab"]) == 1 and pack["vocab"][0]["word"] == "future"
+    assert len(pack["chunks"]) == 2 and pack["chunks"][1]["phrase"] == "plain chunk"
+    assert len(pack["logicBridge"]) == 1 and pack["quiz"][0]["answer"] == 3  # 下标钳制到合法范围
+    assert pack["writingFrames"][0]["frame"].startswith("It is not about")
+
+    create_json = json.dumps({
+        "title": "The Future of Learning",
+        "subtitle": "A short talk",
+        "markdown": "# The Future of Learning\n\n## Opening\n\nImagine a classroom without walls.",
+        "sections": [{"heading": "Opening", "body": "Imagine a classroom without walls."}],
+        "keyPhrases": ["without walls"],
+        "vocabUsed": [{"word": "future", "meaningZh": "未来"}],
+        "wordCount": 0,
+        "followUp": "写成 60 秒版本",
+    }, ensure_ascii=False)
+    monkeypatch.setattr(EN.INS, "call_chat", lambda *a, **k: create_json)
+    doc = EN.generate_english_creation({"mode": "speech", "topic": "The Future of Learning", "referenceId": "194922"}, {"apiKey": "k", "model": "mock-en"}, talk, meta, insight)
+    assert doc["engine"] == "ai" and doc["title"] == "The Future of Learning" and doc["wordCount"] > 0
+    assert doc["markdown"].startswith("# The Future") and doc["keyPhrases"] == ["without walls"]
+    # 无 AI 内容应报错
+    with pytest.raises(ValueError):
+        EN.normalize_english_creation({}, {"mode": "essay"})
+    # 访客缓存读写
+    EN.save_guest_pack(tmp_path, "194922", {"engine": "ai", "cacheScope": "guest", "vocab": []})
+    got = EN.load_guest_pack(tmp_path, "194922")
+    assert got and got["cacheScope"] == "guest"
+    assert EN.load_guest_pack(tmp_path, "missing") is None
+
+
 def test_site_data_and_caches_integrity():
     home = json.loads((ROOT / "data" / "site" / "home.json").read_text(encoding="utf-8"))
     assert len(home["hero"]) >= 5 and len(home["collections"]) >= 5

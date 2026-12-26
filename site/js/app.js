@@ -9,6 +9,7 @@ import { renderDiscover } from './views/discover.js';
 import { renderTalk } from './views/talk.js';
 import { renderTrends } from './views/trends.js';
 import { renderStudio } from './views/studio.js';
+import { renderEnglish } from './views/english.js';
 import { renderMe } from './views/me.js';
 
 const app = document.getElementById('app');
@@ -51,7 +52,7 @@ function updateChrome() {
 }
 
 function setActiveNav(name) {
-  const map = { home: 'home', discover: 'discover', talk: 'discover', trends: 'trends', studio: 'studio', me: 'me' };
+  const map = { home: 'home', discover: 'discover', talk: 'discover', trends: 'trends', studio: 'studio', english: 'english', me: 'me' };
   const active = map[name] || 'home';
   document.querySelectorAll('#mainNav a, #mobileNav a').forEach((a) => a.classList.toggle('active', a.dataset.nav === active));
 }
@@ -75,6 +76,8 @@ async function renderRoute() {
       await renderTrends(root);
     } else if (name === 'studio') {
       await renderStudio(root, params);
+    } else if (name === 'english') {
+      cleanup = await renderEnglish(root, params);
     } else if (name === 'me') {
       await renderMe(root, params);
     } else {

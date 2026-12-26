@@ -99,6 +99,21 @@ export async function generateSpeech(payload) {
   return postJSON('api/speech', { ...payload, settings: aiSettings() });
 }
 
+export async function fetchEnglishPack(id) {
+  requireBackend();
+  return getJSON(`api/english/ai/${encodeURIComponent(id)}`);
+}
+
+export async function generateEnglishPack(id, force = true) {
+  requireBackend();
+  return postJSON(`api/english/ai/${encodeURIComponent(id)}`, { settings: aiSettings(), force });
+}
+
+export async function generateEnglishCreation(payload) {
+  requireBackend();
+  return postJSON('api/english/create', { ...payload, settings: aiSettings() });
+}
+
 export async function testAI(settings) {
   requireBackend();
   return postJSON('api/ai/test', { settings: settings || aiSettings() });
