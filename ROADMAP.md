@@ -280,3 +280,26 @@
 - macOS v1.2.0：本地构建 `.app` + sidecar + DMG；安装后 `/api/health=1.2.0`，内置 `english.js`/`english-engine.js` 与根 `index.html` 导航已包含英语工坊；`/api/english/ai/66` 返回 `ok=true, pack=null, scope=local`。
 - Windows v1.2.0：CI 构建成功并归档本地安装包（+ `.sig`）；GitHub Release v1.2.0 上传因带宽受限待补发，latest 保持 v1.1.2。
 - **构建与发布状态（v1.2.0）**：本地网页版、GitHub Pages（`#/english` 静态版完整可用）、macOS v1.2.0（已安装 `/Applications/TED Insight.app`，`/api/health=1.2.0`）均已落地验证；Windows v1.2.0 NSIS 安装包已由 CI 构建并归档到 `dist/TED-Insight-Windows-x64-1.2.0-setup.exe`（70,206,169 bytes，sha256 `24a701bfbc7173c3abe00cc56f2cdc1373259039e79ab152206fe7f128e1b072`，+ `.sig`）；macOS 本地 DMG 247MB sha256 `c1970437…`，更新包 127MB sha256 `a60394e0…`。GitHub Release v1.2.0 上传因本机到 GitHub 带宽受限暂未发布（latest 保持 v1.1.2，避免更新指向不完整资产），后续网络恢复后可补发。
+
+## v5.1 · 英语工坊播放器稳定性修复（v1.2.1）
+
+### 问题
+1. 播放视频时报错：`The play() request was interrupted by a call to pause()`。
+2. 桌面客户端播放英语工坊视频时出现双重音、听不清楚。
+
+### 根因
+- **事件监听泄漏**：`#app` 是单页应用持久根节点，`renderEnglish` / `renderTalk` 每次进入都会向 `root` 追加匿名 click 监听但离开时未移除；多次访问后一次点击会触发多次 `toggleEngPlay`，出现 `play()` 后立刻 `pause()`，导致 `AbortError` 报错（play promise 被 pause 打断）。
+- **重复调用 play()**：在视频已播放时点击句子/听本句会再次 `play()`，部分 WebView（macOS 原生 HLS）会出现音频管线重复/重叠。
+- **隐藏/离页未停止**：切到其他 Tab 时仅隐藏 dock 未暂停；清理时仅 `pause()` 未 `removeAttribute('src') + load()`，原生 HLS 音频可能残留，与下一段播放叠加。
+
+### 修复（`site/js/views/english.js` + `site/js/views/talk.js`）
+- 使用 `AbortController` 统一管理 `root` 上的 click/input/change/focusin/focusout/pagehide 监听，路由切换/清理时 `abort()` 彻底移除，避免重复绑定与陈旧闭包。
+- 新增 `safePlay()` / `safePause()`：`AbortError` 静默忽略（暂停/切句/切页属正常中断），`NotAllowedError` 提示点击播放；仅在暂停状态调用 `play()`，正在播放时跳转只 seek 不再重复 `play()`。
+- 切换到非「精读工作台」Tab 时自动暂停；`cleanup()` 执行 `abort + pause + hls.destroy() + removeAttribute('src') + load()`，确保离开页面后原声彻底停止。
+- 详情页 talk root 点击监听同样加 `AbortController` 清理，避免跨页面陈旧监听。
+
+### 验证（Chrome CDP 本地网页版）
+- 单次播放：1 个 video、`paused=false`、`currentTime` 正常推进、无报错 toast；点击句子跳转 `25.11s` 且保持播放；暂停/继续正常。
+- 切换词汇图谱 Tab：视频自动暂停（`paused=true`，dock 隐藏）。
+- 播放中路由离开：旧 video `paused=true`、无残留音轨；反复「英语工坊 ↔ 详情页」3 次后，单击播放只触发一次播放（`paused=false, currentTime=2.13`），无 AbortError 报错。
+- 本地网页版、GitHub Pages 已同步修复；macOS v1.2.1 已重建安装并运行（`/api/health=1.2.1`，bundle 内含 `safePlay`/`rootAbort`）；Windows v1.2.1 由 CI 构建。
