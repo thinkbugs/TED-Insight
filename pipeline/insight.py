@@ -589,52 +589,127 @@ def _http_json(url: str, body: dict | None, headers: dict, timeout: int = 90) ->
         return json.loads(r.read().decode("utf-8", "replace"))
 
 
+def _extract_chat_message(d: dict) -> tuple[str, str, str]:
+    """返回 (finish_reason, content, reasoning_content)；兼容 content 为字符串或分段数组。"""
+    ch = (d.get("choices") or [{}])[0] or {}
+    msg = ch.get("message") or {}
+    content = msg.get("content")
+    if isinstance(content, list):
+        parts = []
+        for p in content:
+            if isinstance(p, dict):
+                parts.append(str(p.get("text") or p.get("content") or ""))
+            elif p is not None:
+                parts.append(str(p))
+        content = "".join(parts)
+    if content is None:
+        content = ""
+    return str(ch.get("finish_reason") or ""), str(content), str(msg.get("reasoning_content") or "")
+
+
 def call_chat(cfg: dict | None, messages: list[dict], temperature: float = 0.4,
               max_tokens: int = 3000, json_mode: bool = True) -> str:
+    """调用 OpenAI 兼容 chat/completions。
+
+    推理模型（如 deepseek-reasoner / deepseek-flash）会先消耗 reasoning tokens 再输出 content；
+    max_tokens 偏小时会出现 content 为空或 JSON 被截断（finish_reason=length）。
+    这里检测该情况并自动提高预算重试一次。
+    """
     c = _cfg(cfg)
     if not c["api_key"]:
         raise RuntimeError("未配置 AI API Key")
     url = c["base_url"] + "/chat/completions"
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {c['api_key']}",
                "User-Agent": "ted-insight-site/1.0"}
-    base_body = {"model": c["model"], "messages": messages,
-                 "temperature": temperature, "max_tokens": max_tokens}
-    try:
-        body = dict(base_body)
-        if json_mode:
-            body["response_format"] = {"type": "json_object"}
-        d = _http_json(url, body, headers)
-    except urllib.error.HTTPError as e:
-        detail = ""
+
+    def post(tokens: int):
+        body = {"model": c["model"], "messages": messages,
+                "temperature": temperature, "max_tokens": tokens}
         try:
-            detail = e.read().decode("utf-8", "replace")[:300]
-        except Exception:  # noqa: BLE001
-            pass
-        # 部分服务不支持 response_format：去掉后再试一次
-        if json_mode and e.code == 400:
-            d = _http_json(url, base_body, headers)
-        else:
+            req_body = dict(body)
+            if json_mode:
+                req_body["response_format"] = {"type": "json_object"}
+            return _http_json(url, req_body, headers)
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                detail = e.read().decode("utf-8", "replace")[:300]
+            except Exception:  # noqa: BLE001
+                pass
+            # 部分服务不支持 response_format：去掉后再试一次
+            if json_mode and e.code == 400:
+                return _http_json(url, body, headers)
             raise RuntimeError(f"AI 接口错误 HTTP {e.code}: {detail}") from e
-    except urllib.error.URLError as e:
-        raise RuntimeError(f"AI 接口网络错误: {e.reason}") from e
-    try:
-        return (d.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
-    except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f"AI 返回格式异常: {str(e)[:120]}") from e
+        except urllib.error.URLError as e:
+            raise RuntimeError(f"AI 接口网络错误: {e.reason}") from e
+
+    d = post(max_tokens)
+    finish, content, reasoning = _extract_chat_message(d)
+    if (finish == "length" or not content.strip()) and max_tokens < 16000:
+        bump = min(16000, max(8192, max_tokens * 2))
+        if bump > max_tokens:
+            try:
+                d2 = post(bump)
+                finish2, content2, reasoning2 = _extract_chat_message(d2)
+                if content2.strip() or finish2 != "length":
+                    finish, content, reasoning = finish2, content2, reasoning2 or reasoning
+            except Exception:  # noqa: BLE001 - 保留首次结果用于错误说明
+                pass
+    if not content.strip():
+        extra = f"，reasoning 长度 {len(reasoning)}" if reasoning else ""
+        raise RuntimeError(
+            f"AI 返回空内容（finish_reason={finish or 'unknown'}{extra}；推理模型可能耗尽了 max_tokens，"
+            "请增大输出上限或更换模型）"
+        )
+    if finish == "length":
+        raise RuntimeError(
+            "AI 输出被截断（finish_reason=length）：推理模型消耗了过多输出预算，请增大 max_tokens 或更换模型"
+        )
+    return content
 
 
 def parse_json_response(text: str) -> dict:
+    """稳健解析模型返回的 JSON：兼容推理模型/<think>、Markdown 围栏、前后说明文字与多段 content。"""
+    if isinstance(text, list):
+        parts = []
+        for p in text:
+            if isinstance(p, dict):
+                parts.append(str(p.get("text") or p.get("content") or ""))
+            else:
+                parts.append(str(p))
+        text = "".join(parts)
     text = (text or "").strip()
-    text = re.sub(r"^```(?:json)?\s*", "", text)
+    if not text:
+        raise ValueError("AI 返回不是合法 JSON（内容为空）")
+    text = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\s*```$", "", text)
     try:
-        return json.loads(text)
+        obj = json.loads(text)
+        if isinstance(obj, dict):
+            return obj
     except Exception:
         pass
+    # 从每个 '{' 起尝试 raw_decode：容忍前后说明文字、多个花括号片段、字符串内的括号
+    dec = json.JSONDecoder()
+    for i, ch in enumerate(text):
+        if ch != "{":
+            continue
+        try:
+            obj, _end = dec.raw_decode(text, i)
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            continue
     a, b = text.find("{"), text.rfind("}")
     if a >= 0 and b > a:
-        return json.loads(text[a:b + 1])
-    raise ValueError("AI 返回不是合法 JSON")
+        try:
+            obj = json.loads(text[a:b + 1])
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            pass
+    raise ValueError("AI 返回不是合法 JSON（内容不完整或格式异常）")
 
 
 def test_connection(cfg: dict) -> dict:
@@ -643,7 +718,7 @@ def test_connection(cfg: dict) -> dict:
         return {"ok": False, "error": "未填写 API Key"}
     try:
         txt = call_chat(c, [{"role": "user", "content": "回复 JSON：{\"ok\":true}"}],
-                        temperature=0, max_tokens=20, json_mode=False)
+                        temperature=0, max_tokens=256, json_mode=False)
         return {"ok": True, "model": c["model"], "reply": (txt or "")[:80]}
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "error": str(e)[:300]}
@@ -728,7 +803,7 @@ def generate_ai_insight(talk: dict, meta: dict, cfg: dict, local: dict | None = 
     txt = call_chat(c, [
         {"role": "system", "content": "你是一位顶尖的 TED 演讲分析师、认知教练与英语精读老师，擅长把演讲拆成清晰的认知架构、思维链路与可复用演讲模型。严谨、具体、不空泛。"},
         {"role": "user", "content": user},
-    ], temperature=0.35, max_tokens=3600, json_mode=True)
+    ], temperature=0.35, max_tokens=8192, json_mode=True)
     ai = parse_json_response(txt)
     return _merge_insight(local, ai, c["model"])
 
@@ -883,7 +958,7 @@ def generate_ai_speech(req: dict, cfg: dict, ref_talk: dict | None = None,
     txt = call_chat(c, [
         {"role": "system", "content": "你是世界级 TED 演讲教练与撰稿人，擅长把抽象想法写成有画面、有节奏、有行动号召的演讲稿。"},
         {"role": "user", "content": user},
-    ], temperature=0.7, max_tokens=3600, json_mode=True)
+    ], temperature=0.7, max_tokens=8192, json_mode=True)
     ai = parse_json_response(txt)
     out = json.loads(json.dumps(local, ensure_ascii=False))
     out["engine"] = "ai"

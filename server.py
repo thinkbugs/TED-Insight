@@ -518,7 +518,7 @@ class Handler(SimpleHTTPRequestHandler):
                     {"role": "system", "content": "你是趋势洞察分析师，擅长从内容平台数据中提炼跨主题趋势与学习机会。只输出 JSON。"},
                     {"role": "user", "content": "以下是 TED 全站 7772 场演讲的统计摘要：\n" + json.dumps(top, ensure_ascii=False) +
                      "\n\n请输出 JSON：{\"headline\":\"趋势标题\",\"summary\":\"150字总评\",\"signals\":[{\"title\":\"信号标题\",\"detail\":\"数据支撑的解读\",\"topic\":\"主题slug\"}],\"outlook\":\"未来1-2年展望与学习建议\"}。全部简体中文，4-5 条 signals，必须引用给定数据，不要编造。"},
-                ], temperature=0.4, max_tokens=1800, json_mode=True)
+                ], temperature=0.4, max_tokens=4096, json_mode=True)
                 ai = INS.parse_json_response(txt)
                 brief = {"engine": "ai", "engineLabel": "AI 趋势研判", "model": INS._cfg(cfg)["model"],
                          "headline": ai.get("headline") or local_brief["headline"],
