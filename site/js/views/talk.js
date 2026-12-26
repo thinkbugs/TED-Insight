@@ -1108,7 +1108,8 @@ export async function renderTalk(root, rawId, params = {}) {
     if (cnt) cnt.textContent = q ? `匹配 ${shown} / ${sentences.length} 句` : `${sentences.length} 句`;
   });
 
-  // 根节点点击：AI 按钮 / 收藏 / 分享
+  // 根节点点击：AI 按钮 / 收藏 / 分享（AbortController：离开详情页时移除监听，避免重复绑定）
+  const rootAbort = new AbortController();
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-ai-regen]')) { e.preventDefault(); await upgradeInsight(); return; }
     if (e.target.closest('[data-fav-talk]')) {
@@ -1121,7 +1122,7 @@ export async function renderTalk(root, rawId, params = {}) {
       const url = location.href;
       navigator.clipboard?.writeText(url).then(() => toast('已复制本页链接', 1800), () => toast('复制失败', 1800));
     }
-  });
+  }, { signal: rootAbort.signal });
 
   let aiBusy = false;
   async function upgradeInsight() {
@@ -1170,6 +1171,7 @@ export async function renderTalk(root, rawId, params = {}) {
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
+    try { rootAbort.abort(); } catch { /* ignore */ }
     saveNow();
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('pagehide', saveNow);

@@ -140,6 +140,7 @@ export async function renderEnglish(root, params = {}) {
   let hls = null;
   let engVideo = null;
   let videoIdx = -1;
+  let playSeq = 0;
 
   const staticMode = !backendAvailable();
 
@@ -212,13 +213,40 @@ export async function renderEnglish(root, params = {}) {
     return ans;
   }
 
+  function safePlay() {
+    if (!engVideo || mediaMode === 'none') return;
+    const seq = ++playSeq;
+    try {
+      const p = engVideo.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch((err) => {
+          // 快速暂停/切句/切换标签页会打断尚未完成的 play()，属正常中断，不提示报错
+          if (!err || err.name === 'AbortError') return;
+          if (seq !== playSeq) return;
+          if (err.name === 'NotAllowedError') { toast('请点击播放按钮开始播放', 1800); return; }
+          toast(`播放失败：${err.message}`, 2400);
+        });
+      }
+    } catch (err) {
+      if (!err || err.name === 'AbortError') return;
+      toast(`播放失败：${err.message}`, 2400);
+    }
+  }
+
+  function safePause() {
+    playSeq++;
+    if (!engVideo) return;
+    try { engVideo.pause(); } catch { /* ignore */ }
+  }
+
   function seekTo(ms, play = false) {
     if (!engVideo || mediaMode === 'none') {
       if (mediaMode === 'none' && play) toast('本场无内嵌原声，请点击「详情页播放器」收听', 2200);
       return;
     }
     try { engVideo.currentTime = Math.max(0, (Number(ms) || 0) / 1000); } catch { /* ignore */ }
-    if (play) engVideo.play().catch(() => {});
+    // 仅在暂停状态时调用 play()，避免对正在播放的媒体重复 play 造成音频重叠/中断
+    if (play && engVideo.paused) safePlay();
   }
 
   function toggleEngPlay() {
@@ -226,8 +254,8 @@ export async function renderEnglish(root, params = {}) {
       toast(talk.youtubeId ? '本场为 YouTube 外链，请在详情页播放' : '本场暂无内嵌原声', 2200);
       return;
     }
-    if (engVideo.paused) engVideo.play().catch((e) => toast(`播放失败：${e.message}`, 2400));
-    else engVideo.pause();
+    if (engVideo.paused) safePlay();
+    else safePause();
   }
 
   function setActiveSentence(idx, seek = false, play = false) {
@@ -847,6 +875,7 @@ export async function renderEnglish(root, params = {}) {
 
   function setTab(tab) {
     if (!TABS.some(([k]) => k === tab)) return;
+    if (tab !== 'read') safePause();
     activeTab = tab;
     paintTab();
   }
@@ -1003,7 +1032,9 @@ export async function renderEnglish(root, params = {}) {
     </button>`).join('');
   }
 
-  // ---------- 事件委托 ----------
+  // ---------- 事件委托（AbortController：路由切换时移除监听，避免重复绑定导致 play/pause 互相打断） ----------
+  const rootAbort = new AbortController();
+  window.addEventListener('pagehide', () => safePause(), { signal: rootAbort.signal });
   root.addEventListener('click', async (e) => {
     const tabBtn = e.target.closest('[data-eng-tab]');
     if (tabBtn) { e.preventDefault(); setTab(tabBtn.dataset.engTab); if (tabBtn.dataset.engTab === 'read' || tabBtn.dataset.engTab === 'ai' || tabBtn.dataset.engTab === 'create') window.scrollTo({ top: root.querySelector('.eng-tabs-bar')?.getBoundingClientRect().top + window.scrollY - 78 || 0, behavior: 'smooth' }); return; }
@@ -1137,7 +1168,7 @@ export async function renderEnglish(root, params = {}) {
       toast('已保存到「我的演讲稿」', 1800);
       return;
     }
-  });
+  }, { signal: rootAbort.signal });
 
   root.addEventListener('input', (e) => {
     if (e.target.id === 'engTalkSearch') { updateTalkSuggestions(e.target.value); return; }
@@ -1159,17 +1190,17 @@ export async function renderEnglish(root, params = {}) {
     }
     if (e.target.id === 'engCreateTopic') { creation.topic = e.target.value; return; }
     if (e.target.id === 'engCreateAudience') { creation.audience = e.target.value; return; }
-  });
+  }, { signal: rootAbort.signal });
   root.addEventListener('change', (e) => {
     if (e.target.id === 'engCreateTone') creation.tone = e.target.value;
     if (e.target.id === 'engCreateDur') creation.durationMin = Number(e.target.value) || 3;
-  });
+  }, { signal: rootAbort.signal });
   root.addEventListener('focusin', (e) => {
     if (e.target.id === 'engTalkSearch') updateTalkSuggestions(e.target.value);
-  });
+  }, { signal: rootAbort.signal });
   root.addEventListener('focusout', (e) => {
     if (e.target.id === 'engTalkSearch') setTimeout(() => { const box = root.querySelector('#engTalkSug'); if (box) box.hidden = true; }, 180);
-  });
+  }, { signal: rootAbort.signal });
 
   // 初始渲染 & 尝试恢复已保存 AI 精读包
   if (analysis) setActiveSentence(selectedIdx, false);
@@ -1189,8 +1220,16 @@ export async function renderEnglish(root, params = {}) {
 
   return function cleanup() {
     cleaned = true;
-    try { if (engVideo) engVideo.pause(); } catch { /* ignore */ }
+    try { rootAbort.abort(); } catch { /* ignore */ }
+    safePause();
     try { if (hls) hls.destroy(); } catch { /* ignore */ }
     hls = null;
+    try {
+      if (engVideo) {
+        engVideo.removeAttribute('src');
+        engVideo.load();
+      }
+    } catch { /* ignore */ }
+    engVideo = null;
   };
 }
