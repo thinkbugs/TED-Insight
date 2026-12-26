@@ -1,6 +1,6 @@
 # TED Insight — 精读 · 演讲 · 思考平台（v2）
 
-> v2 专业站点（`/`）：首页 / 发现 / 详情 / 趋势洞察 / 演讲工坊 / 用户中心；Apple TV 风格深色影院体验；**全站 7772 场中英双语标题（100%）** 与封面；AI 深度解析（核心观点 → 认知架构 → 思维链路 → 演讲模型）与 AI 演讲稿生成；**本地账号登录 + 完整用户资料 + 云端同步（本机 SQLite）**；**所有有字幕的 talk 均已具备中文字幕**。旧版精读播放器保留在 `/web/index.html`。
+> v2 专业站点（`/`）：首页 / 发现 / 详情 / 趋势洞察 / 演讲工坊 / 用户中心；Apple TV 风格深色影院体验；**全站 7772 场中英双语标题（100%）** 与封面；AI 深度解析（核心观点 → 认知架构 → 价值模型 → 思维链路 → 演讲模型）与 AI 演讲稿生成；**本地账号登录 + 完整用户资料 + 云端同步（本机 SQLite）**；**所有有字幕的 talk 均已具备中文字幕**。旧版精读播放器保留在 `/web/index.html`。
 
 两个痛点出发：
 
@@ -46,7 +46,7 @@ python3 -m pipeline.cli batch --all --limit 0 --jobs 24  # 全量（已入库自
 |---|---|---|
 | 首页 | `#/home` | 电影感 Hero 轮播（6 场本周精选）· 全站数据条 · 今日一场 + 编辑视角 · 继续学习 · 7 个主题合集横滑（演讲范本/英语精读/AI 与未来/思维与认知/气候与地球/领导力与表达/TED-Ed）· 按主题探索 · 升温主题 · 值得追踪的讲者 |
 | 发现 | `#/discover` | 全站 7772 场搜索（标题/中英简介/讲者/主题，英文词边界精确匹配）· 20 主分类 + 273 子主题筛选 · 仅中文字幕 / 短视频≤6min / 经典必看 · 5 种排序 · 加载更多 · 合集筛选 |
-| 详情 | `#/talk/{id}` | 本地 mp4 / 在线 HLS / YouTube iframe 三种播放源；封面 poster + 大播放按钮；字幕层 + 自定义控制；**核心观点阐述**（一句话核心 / 论点 / 阐述 / 3-4 要点 / 关键问题 / 为什么值得看 / 关键词）；六个穿透标签（新顺序）：**思维链路**（默认）→ **深度分析** → **认知架构 L1–L5** → **演讲模型** → **逐句精读**（点词查义/收藏句子/字幕搜索/跳转）→ **关联延伸**；右上角「经典精读模式」按钮直接切换到逐句精读 Tab（不再跳旧站）；缺失中文字幕时提供一键生成（`POST /api/translate/{id}`） |
+| 详情 | `#/talk/{id}` | 本地 mp4 / 在线 HLS / YouTube iframe 三种播放源；封面 poster + 大播放按钮；字幕层 + 自定义控制；**核心观点阐述**（一句话核心 / 论点 / 阐述 / 3-4 要点 / 关键问题 / 为什么值得看 / 关键词）；**七个穿透标签**（新顺序）：**思维链路**（默认）→ **深度分析** → **认知架构 L1–L5** → **价值模型**（从「自我」出发沿关系 → 生存 → 组织 → 社会 → 环境层层展开：价值原点 + 同心圆 + 每层价值链节点/解决什么问题/创造什么价值/相关利益方 + 价值传导 + 张力与取舍 + 落地建议；节点证据可点击跳转原句；支持一键 **AI 生成/重新生成**，静态版内置本地规则结果）→ **演讲模型** → **逐句精读**（点词查义/收藏句子/字幕搜索/跳转）→ **关联延伸**；右上角「经典精读模式」按钮直接切换到逐句精读 Tab（不再跳旧站）；缺失中文字幕时提供一键生成（`POST /api/translate/{id}`） |
 | 趋势洞察 | `#/trends` | 5 项站点指标 · 关键信号 · 本地趋势简报 + 一键 AI 趋势研判 · 升温最快主题榜（近两年占比/热度倍数）· 分类版图 · 年度发布分布 · 主题热度地图 · 高频讲者 · 近期新演讲 |
 | 演讲工坊 | `#/studio` | 主题/目标/受众/时长/语调/语言/参考演讲模型 → 生成演讲稿（开场/小节/收束/表达提示/修辞技巧/大纲）· 概览/逐字稿结构 · 保存我的演讲稿 · 复制/下载 Markdown |
 | 用户中心 | `#/me` | **需要登录**：未登录只显示登录/注册引导页（不渲染任何资料、设置或数据 Tab）；登录后 8 个 Tab：**个人资料**（头像 emoji/颜色、昵称、学习目标、简介、英语水平、每日目标、兴趣主题、完整度）· 学习记录 · 收藏 · 生词本 · 我的演讲稿 · **偏好与 AI**（AI 配置/双语标题/播放速度，所有设置统一收口于此）· **账号与安全**（账号信息、修改密码、退出登录、同步状态）· 数据（导入/导出/清空） |
@@ -59,7 +59,7 @@ python3 -m pipeline.cli batch --all --limit 0 --jobs 24  # 全量（已入库自
 
 ### 2.2 AI 解析数据结构（`GET/POST /api/insight/{id}`）
 
-`core`（核心观点）· `cognitive.layers`（L1 现象 → L2 概念 → L3 论证 → L4 模型 → L5 应用）· `thoughtChain`（开场→定义→展开→论证→转折→收束，带 startMs 可跳转）· `speechModel`（hook / structure / rhetoric / rhythm / persuasion / template）· `quotes` · `vocab` · `deepAnalysis`（summary / strengths / blindSpots / counterarguments / applications / followUps）。
+`core`（核心观点）· `cognitive.layers`（L1 现象 → L2 概念 → L3 论证 → L4 模型 → L5 应用）· `valueModel`（价值模型：`origin` 价值原点 / `summary` / `layers`（自我 → 关系 → 生存 → 组织 → 社会 → 环境，每层含 `problem` 解决什么问题、`value` 创造什么价值、`stakeholders` 相关的人与群体、`nodes` 价值链节点且证据节点带 `timeMs/quote` 可跳转原句）/ `links` 价值传导 / `problems` / `tensions` 价值张力与取舍 / `applications` 落地建议；本地规则确定性生成 3–5 层，AI 生成要求 4–5 层并贴合字幕细节，旧缓存自动补齐）· `thoughtChain`（开场→定义→展开→论证→转折→收束，带 startMs 可跳转）· `speechModel`（hook / structure / rhetoric / rhythm / persuasion / template）· `quotes` · `vocab` · `deepAnalysis`（summary / strengths / blindSpots / counterarguments / applications / followUps）。
 
 ### 2.3 站点数据与生成
 
@@ -114,7 +114,7 @@ echo 'build / batch 默认 --zh auto：官方中文字幕优先，缺失句自�
 原始 `data/talks`（约 1.0GB）＋ `data/raw`（122MB）会逼近 GitHub Pages 1GB 限制且大部分字段前端不用：
 
 - 不上传 `raw/*.vtt`（可由 `sentences.en` 还原）、`words/units/qa` 与本地 `media/*`
-- 单场精简为 `id/slug/title/titleZh/speaker/durationMs/topics/description(+/Zh)/streamUrl/youtubeId/media:""/sentences[{id,startMs,endMs,en,zh}]` + **内嵌本地规则解析 `insight`**（核心观点/认知架构/思维链路/演讲模型/深度分析）
+- 单场精简为 `id/slug/title/titleZh/speaker/durationMs/topics/description(+/Zh)/streamUrl/youtubeId/media:""/sentences[{id,startMs,endMs,en,zh}]` + **内嵌本地规则解析 `insight`**（核心观点/认知架构/价值模型/思维链路/演讲模型/深度分析）
 - 视频不落库（HLS 7399 场 / YouTube 373 场在线播放）；封面用 TED CDN（`_thumbs.json` 映射，7772 场）
 - 导出结果：**332MB / 7801 文件**（其中 talks 313MB，7772 场 × 约 40KB）
 
@@ -130,7 +130,7 @@ cd /tmp/ted-static && python3 -m http.server 8899
 ### 前端静态模式（同一套代码，自动降级）
 
 - 运行时检测：导出包设置 `window.__TED_STATIC__ = true`，跳过 `/api` 探测；本地完整服务仍自动走 `/api/*`
-- 静态版可用：首页、发现搜索/筛选、趋势洞察、详情（视频/HLS、中英双语字幕、核心观点、思维链路、深度分析、认知架构、演讲模型、逐句精读、关联推荐、点词查义）
+- 静态版可用：首页、发现搜索/筛选、趋势洞察、详情（视频/HLS、中英双语字幕、核心观点、思维链路、深度分析、认知架构、价值模型、演讲模型、逐句精读、关联推荐、点词查义）
 - 静态版降级提示：账号登录 / 个人资料 / AI 配置 / 演讲工坊 / AI 深度解析 / 趋势 AI 研判 / 在线生成字幕（需要本地 Python 服务）
 - 路径统一为相对路径（`site/`、`web/`、`data/`），同一份代码同时兼容 `http://127.0.0.1:8766/` 与 `/TED-Insight/` 子路径
 - 封面改用 `_thumbs.json` 映射直连 TED CDN，不再依赖 `/api/thumb`
@@ -354,7 +354,7 @@ ted-player/
   - 平板：固定侧边栏 + 常驻顶栏（详情含返回）+ 4 列发现网格 + 详情双栏（播放器 + 本场数据卡），底部避让系统任务栏。
   - Android TV：10-foot 顶栏导航 + 焦点放大/橙色焦点环 + D-pad 操作；`LEANBACK_LAUNCHER`、TV banner、`touchscreen/leanback required=false`。
 - **播放体验（v1.1.0）**：详情页视频右上角「⛶ 全屏」按钮 → 隐藏系统栏/顶栏/底部导航，横屏全屏；电影画面与字幕分离：内嵌手机/平板字幕显示在视频下方专属字幕卡（中文 3 行 + 英文 2 行，平板紧凑版），全屏时字幕固定在画面下方 72dp 字幕槽，不再遮挡画面；TV 大屏使用画面内半透明字幕；点击画面显隐控制层（播放中自动隐藏），返回键退出全屏并恢复竖屏继续播放。
-- **功能节点**：首页 / 发现（7772 场，中英双语标题、搜索、分类/子主题/讲者/仅中文/短视频筛选、4 种排序）/ 详情（HLS 实播、YouTube WebView、双语字幕叠加、倍速、进度记忆、核心观点、思维链路→深度分析→认知架构→演讲模型→逐句精读→关联延伸）/ 趋势 / 我的（本机资料、历史、收藏演讲与金句、生词本、偏好设置）。
+- **功能节点**：首页 / 发现（7772 场，中英双语标题、搜索、分类/子主题/讲者/仅中文/短视频筛选、4 种排序）/ 详情（HLS 实播、YouTube WebView、双语字幕叠加、倍速、进度记忆、核心观点、思维链路→深度分析→认知架构→价值模型→演讲模型→逐句精读→关联延伸）/ 趋势 / 我的（本机资料、历史、收藏演讲与金句、生词本、偏好设置）。
 - **验证**
   - JVM 单测 `DataLogicTest` 5/5 通过；`assembleRelease` 成功，`apksigner` v2 校验通过，`aapt` 确认 leanback/banner 声明。
   - 模拟器：手机（Pixel 6）、平板（Pixel Tablet，release 包）、Android TV（tv_1080p + `force_tv`）均完成真实点击/遥控器验证：HLS 出画、字幕叠加、进度推进、返回、焦点导航，无崩溃。
@@ -366,32 +366,33 @@ ted-player/
 
 ## 9. Desktop 完整版（v4.1 · Tauri 2 · macOS arm64 / Windows x64）
 
-Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力版**：随包内置 Python sidecar 本地服务（账号体系、AI 深度解析、演讲稿工坊、趋势 AI、数据增量更新），内容数据为 7772 场 TED 演讲静态包（332MB，内嵌本地认知解析）。不再打包 Chromium / Node。
+Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端升级为**完整能力版**：随包内置 Python sidecar 本地服务（账号体系、AI 深度解析、演讲稿工坊、趋势 AI、数据增量更新），内容数据为 7772 场 TED 演讲静态包（382MB，内嵌本地认知解析与价值模型）。不再打包 Chromium / Node。
 
 - **源码仓库**：https://github.com/thinkbugs/TED-Insight
 - **自动更新源（GitHub Releases）**：https://github.com/thinkbugs/TED-Insight/releases/latest/download/latest.json
-- **本地产物（v1.0.3）**：`dist/TED-Insight-macOS-arm64-1.0.3.dmg`、`.app.tar.gz`（+ `.sig`）；`dist/TED-Insight-Windows-x64-1.0.3-setup.exe`（+ `.sig`）；`dist/latest.json`；Windows 实测截图 `dist/windows-v1.0.2-*.png`
+- **本地产物（v1.1.0）**：`dist/TED-Insight-macOS-arm64-1.1.0.dmg`（258MB，sha256 `985bbb05dc29da277cbc1f82bf751dd3a1cd1c26c4f6f9d63e12f6bfd224b9f0`）、`.app.tar.gz`（127MB，sha256 `86c3b4167107b251c3e02640ab33a8df76f2f961a0fba2bae36e9be1549e1a21`，+ `.sig`）；`dist/TED-Insight-Windows-x64-1.1.0-setup.exe`（67MB，sha256 `7b4f873187a6b2e3fb5aa2fcc330edfd16836ebcbab2041381192ed033a06f35`，+ `.sig`，CI `windows-latest` 构建）；`dist/latest.json`；macOS 截图 `dist/macos-v1.1.0-home.png`；Windows 真机截图归档于 X-Books：`D:\codeX\ted-player\ted-win-v110-home.png`、`ted-win-v110-value.png`、`ted-win-v110-value-max.png`
 - **工程目录**：`desktop/`（完整架构、构建、签名与验证见 [`desktop/README.md`](desktop/README.md)）
 
 ### 架构（方案 A：完整能力接入）
 - **Tauri Rust 壳**：`backend.rs` 选取本地端口（17865 起）并拉起内置 sidecar（PyInstaller 单文件 ~10MB；开发模式回退系统 `python3 server.py`）；`lib.rs` 创建 1440×920 窗口（记忆尺寸/位置、深色底）、跨平台中文菜单、单实例、后端意外退出时同端口接管为静态服务并热刷新；`updater.rs` 负责 GitHub Releases 应用更新（原生对话框 + 设置页文件桥）。
 - **完整本地后端**：`server.py` + `pipeline/*` 打包进 sidecar，`TED_DATA_DIR` 指向内置内容、`TED_STATE_DIR` 指向可写应用数据目录（`users.db`、`overlay/`、`insights/`、缓存与日志）；首次启动复制含 5 个测试账号的种子库；`TED_OVERLAY_DIR` 让数据读取与静态文件服务都优先覆盖层。
 - **前端**：桌面包保留 `__TED_STATIC__ = false`，启动探测 `/api/health`：后端可用 → 登录/同步/AI/工坊完整模式；不可用 → 自动降级静态模式。设置页新增「桌面端：应用与数据更新」卡片，启动后静默检查数据更新并 Toast 提示。
-- **数据增量更新**：`tools/export_static.py` 生成 `data/update-manifest.json`（7783 文件 size + sha256 前缀，451KB）并将 `insight.generatedAt` 稳定为 0；`pipeline/desktop_sync.py` 比对内置/远端清单，只下载变更文件到覆盖层（8 并发、校验、原子替换、失败重试），支持过期覆盖裁剪与内存缓存热刷新；实测 2 个文件变更（3.3MB）精确增量同步。
+- **数据增量更新**：`tools/export_static.py` 生成 `data/update-manifest.json`（7783 文件 size + sha256 前缀，462KB）并将 `insight.generatedAt` 稳定为 0；`pipeline/desktop_sync.py` 比对内置/远端清单，只下载变更文件到覆盖层（8 并发、校验、原子替换、失败重试），支持过期覆盖裁剪与内存缓存热刷新；实测 2 个文件变更（3.3MB）精确增量同步。
 - **自动更新**：`tauri-plugin-updater` + GitHub Releases `latest.json`；`bundle.createUpdaterArtifacts: true` 产出签名 `.app.tar.gz` / Windows NSIS `.exe`；macOS 菜单与设置页均可触发（原生对话框 / 进度状态 / 自动重启）；私钥仅保存在本机 `~/.config/ted-insight` 与仓库 Secrets，公钥写入 `tauri.conf.json`。
 - **跨平台**：`macos-15`（arm64）与 `windows-latest`（x64）由 `.github/workflows/desktop-build.yml` 自动构建、生成 `latest.json` 并发布 GitHub Release；Windows 使用 WebView2 + hls.js 回退、NSIS 安装包（SimpChinese/English，currentUser）；菜单非 macOS 分支为 文件/编辑/显示/窗口。Linux 按需求暂不交付。
 
 ### 验证（macOS 27.3.1 arm64 实机）
-- `cargo test` 4/4；Python 测试 32/32；Web 引擎单测 15/15。
+- `cargo test` 4/4；Python 测试 33/33；Web 引擎单测 15/15。
 - 真实 `.app` WKWebView 探针（`phase=1`）：`desktop=true`、`data_version=2.1.0`、首页 7772 场；种子账号 `lin.zhiyuan@ted-insight.test` 登录成功（林知远）、`/api/auth/me`、`/api/user/data` 读写成功；Mock OpenAI 下 `/api/ai/test`、`/api/insight/66`（engine=ai）、`/api/speech`（engine=ai）、`/api/trends/ai`（engine=ai）全部通过；原生 HLS 起播（`readyState=4`、`source=hls.ted.com/talks/66.m3u8`、`error=none`、字幕随播放推进）；数据检查与云端一致（0 变更）。
 - 二次启动（`phase=2`）：Cookie 登录态保持（`chip_name=林知远`）；设置页桌面更新卡片显示 `v1.0.0` / 数据 `v2.1.0` / 覆盖层状态；检查数据更新提示「发现更新：2 个文件变更 · 约 3.3 MB」，点击应用后覆盖层写入 `data/index.json`、`data/talks/66.json` 并热刷新为更新内容；检查应用更新提示 GitHub Releases 通道（正式发布后为「已是最新」）。
 - 数据增量算法（Mock 远端）：7783 文件中仅下载 2 个变更（3.45MB）；二次检查 0 变更；远端回退时裁剪 2 个覆盖文件恢复内置版本。
 - 父进程看门狗：强杀应用后 sidecar 2 秒内自动退出、端口释放。
-- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`（latest=v1.0.3；v1.0.3 包含 macOS 自动更新包 `.app.tar.gz(.sig)`、Windows NSIS 安装包 + `.sig`、`latest.json`，macOS 完整 DMG 归档于本地 `dist/`）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1 与 **Windows 真机 X-Books v1.0.1 → v1.0.2** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
+- 发布与自动更新：GitHub Releases 已发布 `v1.0.0`、`v1.0.1`、`v1.0.2`、`v1.0.3`、`v1.1.0`（latest=v1.1.0；v1.1.0 包含 macOS 自动更新包 `.app.tar.gz(.sig)` + DMG、Windows NSIS 安装包 + `.sig`、`latest.json`）；**真实自动更新端到端**：macOS v1.0.0 → v1.0.1、**Windows 真机 X-Books v1.0.1 → v1.0.2 与 v1.0.2 → v1.1.0** 均完成「检查 → 下载 → 验签 → 安装 → 自动重启」，重启后 `/api/health` 版本正确且自动检查为已是最新。
 - **Windows 真机修复（v1.0.2）**：修复 Tauri `\\?\` 扩展路径导致 Python 静态服务 `GET /` 404 的黑屏问题；Windows 改为无边框 + 无系统菜单，顶栏可拖拽/双击最大化，右上角自定义最小化/最大化/关闭按钮；在 X-Books（Windows 11）实测首页/详情页渲染、HLS 出画、最大化/还原与自动更新全部通过（截图 `dist/windows-v1.0.2-*.png`）。
 - **AI 推理模型修复（v1.0.3）**：修复 DeepSeek `deepseek-flash` 等推理模型先消耗 `reasoning_content` 导致输出预算不足、JSON 截断/为空的问题——预算提升 + `finish_reason=length`/空内容自动升至 16000 重试 + 稳健 JSON 解析；已在已安装的 macOS v1.0.3 客户端实测 `/api/ai/test` 与 `/api/insight/652` 生成成功（`engine=ai`，结果已缓存）。
+- **价值模型 v1.1.0**：详情页「认知架构」后新增「价值模型」Tab——本地规则为 7772 场生成 3–5 层价值链路（自我 → 关系 → 生存 → 组织 → 社会 → 环境），展示价值原点、同心圆、每层问题/价值/节点/相关人群、价值传导、张力与落地，节点证据可跳转原句；支持一键 AI 生成 4–5 层（真实 DeepSeek `deepseek-flash` 实测 macOS v1.1.0 客户端 151.8s 生成 5 层成功；网络瞬断自动重试 + 输出预算 16000/24000 两档）；静态数据重导出 382MB 并同步 GitHub Pages（线上已验证 `talk 66` 与 `valueHtml`）。
 
 ### 当前限制
-- 应用分发为内部/测试级签名：macOS ad-hoc（外发需 Developer ID + 公证）、Windows 未做 Authenticode；Windows 构建产物由 CI 产出，本地未实机启动验证。
+- 应用分发为内部/测试级签名：macOS ad-hoc（外发需 Developer ID + 公证）、Windows 未做 Authenticode（SmartScreen 可能提示未知发布者）；Windows 构建产物由 CI 产出，已在 X-Books（Windows 11 真机）验证到 v1.1.0（自动更新、价值模型页、播放与窗口交互）。
 - 数据增量更新仅覆盖 `data/**`；前端/壳更新随应用版本发布。
 - 视频（HLS / YouTube）需联网；AI 质量取决于用户配置的 OpenAI 兼容 Key；未配置时回退本地规则解析。

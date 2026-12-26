@@ -12,7 +12,7 @@
 - [x] 站点数据：`data/site/home.json`（Hero 6 + 7 个合集 + 分类/升温/讲者）、`trends.json`（升温榜 12 + 年度分布 21 年 + 洞察）
 
 ### 认知解析与 AI（`pipeline/insight.py` + `server.py`）
-- [x] 本地规则解析引擎：核心观点 / 认知架构 L1–L5 / 思维链路（时间点）/ 演讲模型（钩子·结构·修辞·节奏·说服·模板）/ 金句 / 语境生词 / 深度分析
+- [x] 本地规则解析引擎：核心观点 / 认知架构 L1–L5 / 价值模型（自我→关系→生存→组织→社会→环境，3–5 层 + 节点证据 + 传导/张力/落地）/ 思维链路（时间点）/ 演讲模型（钩子·结构·修辞·节奏·说服·模板）/ 金句 / 语境生词 / 深度分析
 - [x] OpenAI 兼容 AI 深度解析（JSON 结构化输出、失败回退本地、按 talk 缓存 `data/insights/{id}.json`）
 - [x] AI 演讲稿生成：参考演讲模型 → 目标/受众/时长/语调/语言 → 开场/小节/收束/表达提示/修辞/大纲/Markdown
 - [x] AI 趋势研判：全站统计摘要 → 标题/总评/信号/展望，缓存 `data/site/trends_ai.json`
@@ -22,7 +22,7 @@
 - [x] 设计系统：深色影院底色、玻璃拟态顶栏、电影感 Hero、横滑合集、16:9 封面卡片、骨架屏、响应式
 - [x] 首页：Hero 轮播 / 统计条 / 今日一场 + 编辑视角 / 继续学习 / 7 合集 / 分类探索 / 升温主题 / 讲者
 - [x] 发现：全站搜索（英文词边界精确）、20 分类 + 273 子主题、仅中文字幕/短视频/经典、5 排序、加载更多
-- [x] 详情：封面 poster + 大播放按钮、三种播放源、自定义控制、核心观点阐述、六个穿透标签、点词查义、收藏
+- [x] 详情：封面 poster + 大播放按钮、三种播放源、自定义控制、核心观点阐述、七个穿透标签（含价值模型）、点词查义、收藏
 - [x] 趋势洞察：指标 / 关键信号 / AI 简报 / 升温榜 / 分类版图 / 年度分布 / 主题地图 / 讲者 / 新演讲
 - [x] 演讲工坊：参考模型选择 + 简报表单 + 演讲稿预览 + 保存草稿 + 复制/下载 Markdown
 - [x] 用户中心：学习画像 / 统计 / 历史 / 收藏（演讲+金句）/ 生词本 / 演讲稿 / AI 偏好 / 导入导出
@@ -57,7 +57,7 @@
 - [x] 详情页兜底：若未来出现无中文 talk，可一键「生成中文字幕」（`POST /api/translate/{id}`）
 
 ### 详情页标签与精读切换
-- [x] 标签新顺序：**思维链路 → 深度分析 → 认知架构 → 演讲模型 → 逐句精读 → 关联延伸**（默认激活思维链路）
+- [x] 标签新顺序：**思维链路 → 深度分析 → 认知架构 → 价值模型 → 演讲模型 → 逐句精读 → 关联延伸**（默认激活思维链路）
 - [x] 「经典精读模式」由外链改为按钮，直接切换到逐句精读 Tab 并滚动定位（不再跳旧网页）
 - [x] 移动端修复：首屏不再自动滚到文稿区；新增底部 5 项导航
 - [x] 短视频标题/简介中文全覆盖；详情/发现页双语切换保持
@@ -178,3 +178,38 @@
 - [x] `pipeline/insight.py` 加固：输出预算 8192（解析/演讲稿）/4096（趋势）/256（连接测试）；`finish_reason=length` 或 content 为空自动提升至 16000 重试一次；稳健 JSON 解析（`<think>`、Markdown 围栏、前后说明、`raw_decode`、分段 content、空内容/截断明确错误）
 - [x] 真实 DeepSeek 验证：首轮截断→16000 重试成功；`/api/ai/test` 返回 `{"ok":true}`；已安装 macOS v1.0.3 客户端 `/api/insight/652` 生成成功（`engine=ai`、5 层/6 链/6 金句/12 词条，结果缓存）
 - [x] 发布 v1.0.3（macOS DMG/app.tar.gz + Windows NSIS + `latest.json`）；已安装 macOS 客户端本地替换升级到 v1.0.3 并验证
+
+## v4.5 · 价值模型（Value Model · v1.1.0）
+
+### 设计：从自我出发的层层价值结构
+- 六条标准价值链：**自我链路 → 关系链路 → 生存链路 → 组织链路 → 社会链路 → 环境链路**（由内向外逐层扩展；每层明确解决什么问题、创造什么价值、相关的人/群体、2–4 个价值链节点）
+- 每场演讲输出 `valueModel`：`origin` 价值原点（核心价值 + 一句话起点 + 起点之问）、`summary`、`layers`、`links`（价值如何从前一层传导到后一层）、`problems`、`tensions`（1–3 组真实张力与取舍）、`applications`（个人/关系协作/公共未来 3 条落地）
+- 节点证据：本地规则从字幕中寻找对应原句并附 `timeMs/quote`，详情页点击时间即可跳转播放器
+
+### 本地规则引擎（`pipeline/insight.py`）
+- 主题 + 关键词 + 节点命中三重评分选层（至少 3 层、最多 5 层；无强相关不硬凑），节点分强/弱命中并保留 3–4 个，避免无关链路噪音
+- 全站 7772 场确定性生成（无随机/时间依赖，适配静态导出与增量更新）；随机 80 场校验 0 问题：3 层 42 / 4 层 18 / 5 层 20，节点均值 3.5，平均 6.7KB/场
+- 全量静态导出：382.0 MB / 7802 文件 / 80s；全部 7772 场均含 `valueModel`（3 层 4363 / 4 层 1872 / 5 层 1537，共 95,713 个节点），`update-manifest.json` 462KB
+
+### AI 生成与合并（本地网页 / macOS / Windows）
+- `_INSIGHT_SCHEMA_HINT` 新增 `valueModel` 结构与要求：AI 必须从「自我链路」出发选 4–5 层，结合本场内容具体化节点、问题、价值、利益相关方、传导与张力；有字幕依据给 `timeMs`
+- `_normalize_value_model` 稳健归一化（缺 `key`/`short`/`tagline` 时回退标准链，节点缺描述保留、仅 2 层时回退本地完整结构）；`_merge_insight` 合并 AI `valueModel`
+- 旧缓存自动补齐：`ensure_value_model` 在 GET/POST `/api/insight/{id}` 为旧 AI/本地缓存补 `valueModel` 并回写
+- AI 稳健性增强：输出预算重试 16000 → 24000 两档；`_http_json` 超时 150s；网络瞬断（SSL EOF / RemoteDisconnected 等）自动重试 3 次
+- **真实 DeepSeek `deepseek-flash` 验证**（《单一故事的危险性》652）：134.6s 生成成功；AI 产出 5 层链路（自我/关系/生存/组织/社会），每层含具体问题、价值、利益相关方与 3–4 个带 `timeMs + quote` 的节点；3 组张力与 3 条落地建议质量饱满
+
+### 前端可视化（`site/js/views/talk.js` + `site/styles.css`）
+- 详情页 7 个标签：在「认知架构」后新增「价值模型」；路由 `#/talk/{id}?tab=value`，移动端自动居中激活标签
+- 价值原点卡（原点核心价值 / 陈述 / 起点之问 / 三步读图 / 路径 chips）+ 价值同心圆 SVG（中心「我」，逐层虚线环 + 节点光点 + 图例）+ 总览摘要 + 价值传导卡 + 逐层 `<details>` 卡（解决什么问题 / 创造什么价值 / 节点卡 + 原句证据与「听原句」/ 相关的人与群体）+ 张力与取舍 + 落地建议
+- 支持 AI 按钮生成/重新生成（复用 `data-ai-regen`，按钮文案区分「AI 生成价值模型 / 重新生成 AI 价值模型」、生成中提示「AI 生成价值模型中…」、成功 toast「AI 价值模型已生成」）；静态版显示本地模型与说明；错误与回退用 `warn-box` 展示
+- CSS 响应式：桌面双栏 Hero / 移动端单栏、同心圆缩放、标签栏自动居中；无横向溢出
+
+### 验证与落地
+- pytest：**33 passed**（新增 `valueModel` 本地结构、AI 归一化合并、弱结果回退、旧缓存补全与确定性测试）
+- 前端 CDP 实测（1440×1000 与 390×844）：价值模型入口/激活标签、5 层 17 节点、同心圆/图例、节点时间点击后视频精准跳转 `currentTime=24.00`、层级折叠展开、移动端无横向溢出并自动居中当前标签
+- Mock AI 全流程：`POST /api/insight/66` 返回 AI 价值模型（4 层 8 节点 3 传导 2 张力）；浏览器点击「重新生成 AI 价值模型」→ toast「AI 价值模型已生成」
+- GitHub Pages：已推送 `31b51f1`；线上 `https://callmind.yunti.uno/TED-Insight/` 验证 `talk 66` 含 `valueModel`、静态标志为 `true`、线上 `talk.js` 含 `valueHtml`
+- macOS v1.1.0：本地构建 `.app`（381.84 MiB）+ sidecar（9.9MB）+ DMG（258MB）+ 更新包（127MB）；安装到 `/Applications/TED Insight.app` 并启动，`/api/health` 返回 `appVersion=1.1.0, dataVersion=2.1.0`；旧缓存 652 自动补齐 `valueModel`
+- Windows v1.1.0：GitHub Actions CI 全流程 success（`macos-15` 6min + `windows-latest` + `release`），GitHub Release v1.1.0 已发布全部资产（macOS `.app.tar.gz`+sig+DMG、Windows `TED-Insight-Windows-x64-1.1.0-setup.exe` 66.9MB+`.sig`、`latest.json`）；本地归档 Windows 安装包 67MB，sha256 `7b4f873187a6b2e3fb5aa2fcc330edfd16836ebcbab2041381192ed033a06f35`
+- **Windows 真机 X-Books 实测 v1.1.0**：v1.0.2 → v1.1.0 自动更新成功（约 90s，`app-status=uptodate/1.1.0`）；`GET /` 200 含 `TED Insight`；`/api/health=1.1.0`、`talks=7772`、`dataVersion=2.1.0`；sidecar 路径无 `\\?\`；`web-static` 383MB，7772/7772 均含 `valueModel`；`66.json` 4 层链路 + origin/links/tensions/applications；`talk.js` 含 `valueHtml`/`价值模型`；WebView2 实际渲染价值模型页（H2 标题、价值原点卡「创造力」、同心圆 4 环、4 层链路、13 个节点卡、18 个利益相关者 chip、3 条传导、3 组张力、2 个建议面板）；点击「听原句」`video.currentTime` 0 → **23.997s**；toggle-maximize `IsZoomed` true↔false；窗口无系统标题栏/菜单栏；截图归档 X-Books `D:\codeX\ted-player\ted-win-v110-{home,value,value-max}.png`；应用以正常方式保持运行
+- **macOS v1.1.0 真机实测**：安装 `/Applications/TED Insight.app`，`codesign --verify --deep --strict` 通过；`/api/health=1.1.0`；已安装客户端后端调用真实 DeepSeek `POST /api/insight/66` → `151.8s` 成功生成 5 层 AI 价值模型（`warning=None`，含 4 条传导/3 组张力/3 条落地）；`/api/insight/652` 旧 AI 缓存自动补齐 `valueModel`；发布后检查更新 `uptodate/1.1.0`；截图 `dist/macos-v1.1.0-home.png`
