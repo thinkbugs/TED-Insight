@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -372,6 +373,408 @@ def _avg_rhythm(sentences: list[dict], duration_ms: int) -> dict:
     return {"metric": "词/分钟", "value": round(wpm), "note": note}
 
 
+# ---------------------------------------------------------------- 价值模型（本地规则 / AI 共用结构）
+
+VALUE_CHAINS = [
+    {
+        "key": "self", "name": "自我链路", "short": "自我",
+        "tagline": "从「我」出发 · 内在需要与能力",
+        "problem": "个体如何认识自己、安顿内心，并把潜能转化为持续行动",
+        "value": "让个人获得清晰的自我认知、内在动力与成长能力",
+        "stakeholders": ["自己", "学习者", "成长中的个体"],
+        "topics": ["self", "identity", "psychology", "happiness", "motivation", "emotions", "mindfulness",
+                   "meditation", "creativity", "personal+growth", "memory", "brain", "cognitive+science",
+                   "language", "success", "goals", "decision+making", "learning", "confidence"],
+        "keywords": ["identity", "myself", "emotion", "motivation", "creativity", "curious", "memory", "habit",
+                     "confidence", "purpose", "meaning", "self", "brain", "mind", "内在", "自我", "成长", "思考"],
+        "nodes": [
+            {"name": "自我觉察", "kind": "认知", "desc": "看见自己的情绪、动机与思维盲区",
+             "keys": ["self", "identity", "psychology", "emotions", "mindfulness", "emotion", "feel", "aware"]},
+            {"name": "内在动机", "kind": "驱动", "desc": "找到愿意长期投入的热情与理由",
+             "keys": ["motivation", "happiness", "goals", "personal+growth", "passion", "purpose", "drive"]},
+            {"name": "创造力", "kind": "能力", "desc": "把想法转化为新的表达与解决方案",
+             "keys": ["creativity", "innovation", "design", "art", "creative", "idea"]},
+            {"name": "情绪韧性", "kind": "心理", "desc": "在压力与不确定中保持稳定与恢复力",
+             "keys": ["mental+health", "fear", "vulnerability", "stress", "anxiety", "resilience", "emotion"]},
+            {"name": "认知升级", "kind": "思维", "desc": "更新看待问题的方式与心智模型",
+             "keys": ["brain", "cognitive+science", "memory", "language", "learning", "think", "mind"]},
+            {"name": "意义感", "kind": "价值", "desc": "把日常选择与更大的目标连接起来",
+             "keys": ["meaning", "purpose", "philosophy", "life", "spirit"]},
+        ],
+    },
+    {
+        "key": "relationship", "name": "关系链路", "short": "关系",
+        "tagline": "从「我」到「你」 · 信任、共情与连接",
+        "problem": "人与人如何建立真实、可持续的连接与信任",
+        "value": "把个体经验转化为可共享的关系资本与情感支持",
+        "stakeholders": ["家人", "伴侣", "朋友", "同事", "社群成员"],
+        "topics": ["relationships", "love", "communication", "vulnerability", "trust", "empathy", "compassion",
+                   "family", "parenting", "friendship", "interview", "storytelling", "community"],
+        "keywords": ["relationship", "love", "trust", "listen", "empathy", "connect", "family", "parent",
+                     "friend", "communicat", "vulnerab", "compassion", "together", "each other", "关系", "信任", "沟通", "共情"],
+        "nodes": [
+            {"name": "信任", "kind": "关系", "desc": "在不确定中相信彼此并愿意托付",
+             "keys": ["trust", "relationship", "team", "friend", "faith", "reliab"]},
+            {"name": "共情", "kind": "能力", "desc": "理解他人的处境与情绪并作出回应",
+             "keys": ["empathy", "compassion", "vulnerability", "feel", "listen", "care"]},
+            {"name": "深度沟通", "kind": "能力", "desc": "把真实想法说清楚，也听懂言外之意",
+             "keys": ["communication", "conversation", "listen", "story", "language", "speak", "talk"]},
+            {"name": "脆弱与真实", "kind": "状态", "desc": "放下完美面具，展示真实自我以建立连接",
+             "keys": ["vulnerability", "authentic", "shame", "truth", "honest", "courage"]},
+            {"name": "亲密关系", "kind": "情感", "desc": "在伴侣、家庭与亲密友谊中共同成长",
+             "keys": ["love", "marriage", "family", "parenting", "couple", "intimacy", "relationship"]},
+            {"name": "冲突修复", "kind": "协作", "desc": "面对分歧时修复关系而非切断连接",
+             "keys": ["conflict", "forgive", "repair", "trust", "disagree", "peace"]},
+            {"name": "归属感", "kind": "社会情感", "desc": "在群体中找到被接纳与被需要的位置",
+             "keys": ["community", "belong", "tribe", "lonely", "together", "group", "friendship"]},
+        ],
+    },
+    {
+        "key": "survival", "name": "生存链路", "short": "生存",
+        "tagline": "安身立命 · 健康、职业与安全感",
+        "problem": "如何在不确定环境里保障基本安全、健康与职业生存",
+        "value": "为个体提供稳定生存的底线能力与风险应对空间",
+        "stakeholders": ["个人", "家庭", "劳动者", "雇主"],
+        "topics": ["health", "mental+health", "public+health", "work", "career", "business", "economics",
+                   "food", "sleep", "productivity", "success", "goals", "entrepreneur", "medicine", "human+body", "fitness"],
+        "keywords": ["health", "job", "work", "money", "career", "safe", "survive", "food", "sleep", "stress",
+                     "patient", "doctor", "disease", "business", "wealth", "econom", "cost", "risk", "income", "健康", "工作", "收入", "风险"],
+        "nodes": [
+            {"name": "身心健康", "kind": "资源", "desc": "维持身体与心理的基本运转与恢复",
+             "keys": ["health", "mental+health", "medicine", "sleep", "food", "stress", "disease", "fitness", "body"]},
+            {"name": "安全与保障", "kind": "底线", "desc": "在变化中拥有可预期的安全垫",
+             "keys": ["safety", "security", "risk", "safe", "insurance", "protect"]},
+            {"name": "职业技能", "kind": "能力", "desc": "持续学习并保持可交换的专业能力",
+             "keys": ["work", "career", "skill", "job", "productivity", "learn", "professional"]},
+            {"name": "财务韧性", "kind": "资源", "desc": "管理收入、支出与长期抗风险空间",
+             "keys": ["money", "econom", "finance", "income", "cost", "invest", "wealth", "business"]},
+            {"name": "时间与效率", "kind": "方法", "desc": "把有限时间投入到真正重要的事情",
+             "keys": ["productivity", "time", "habit", "focus", "efficiency", "goals"]},
+            {"name": "适应力", "kind": "能力", "desc": "面对变化迅速调整策略与行动",
+             "keys": ["change", "future", "adapt", "resilien", "survive", "crisis", "uncertain"]},
+        ],
+    },
+    {
+        "key": "organization", "name": "组织链路", "short": "组织",
+        "tagline": "协作与制度 · 团队、教育与组织",
+        "problem": "组织如何协同个体、配置资源并持续创造价值",
+        "value": "把个人能力放大为团队效能与可复制的制度能力",
+        "stakeholders": ["团队", "学校", "企业", "员工", "学生"],
+        "topics": ["leadership", "business", "education", "work", "innovation", "entrepreneur", "management",
+                   "teaching", "design", "startup", "collaboration", "hiring"],
+        "keywords": ["leader", "team", "manage", "company", "organization", "school", "teacher", "student",
+                     "educat", "workplace", "startup", "business", "collaborat", "institution", "office", "团队", "组织", "教育", "领导"],
+        "nodes": [
+            {"name": "领导力", "kind": "能力", "desc": "让团队看见方向并愿意共同前进",
+             "keys": ["leadership", "leader", "manage", "boss", "decision"]},
+            {"name": "团队协作", "kind": "机制", "desc": "把不同能力的人组织成高效协作网络",
+             "keys": ["team", "collaborat", "partner", "group", "cooperat", "together"]},
+            {"name": "教育培养", "kind": "制度", "desc": "通过学习与训练让人和组织持续成长",
+             "keys": ["education", "school", "teacher", "student", "learn", "teach", "training"]},
+            {"name": "制度设计", "kind": "机制", "desc": "用规则、流程与激励让好行为可持续",
+             "keys": ["organization", "institution", "policy", "system", "rule", "governance"]},
+            {"name": "创新机制", "kind": "能力", "desc": "把新想法转化为可执行的试验与产品",
+             "keys": ["innovation", "startup", "product", "design", "creative", "idea", "entrepreneur"]},
+            {"name": "资源配置", "kind": "资源", "desc": "把时间、人才与资金投向最重要的事",
+             "keys": ["resource", "budget", "money", "investment", "efficiency", "cost", "planning"]},
+        ],
+    },
+    {
+        "key": "society", "name": "社会链路", "short": "社会",
+        "tagline": "从群体到文明 · 公平、文化与公共生活",
+        "problem": "如何让群体生活更公平、更有信任与公共理性",
+        "value": "把个体与组织的价值外溢为公共福祉与文明秩序",
+        "stakeholders": ["公民", "社区", "政府", "公共机构", "弱势群体"],
+        "topics": ["society", "politics", "democracy", "government", "justice+system", "equality", "diversity",
+                   "culture", "history", "philosophy", "ethics", "media", "global+issues", "poverty", "women",
+                   "youth", "social+change", "cities", "current+events", "religion", "law", "human+rights"],
+        "keywords": ["society", "social", "politic", "democra", "government", "justice", "equal", "divers",
+                     "culture", "history", "media", "poverty", "women", "youth", "public", "citizen", "freedom",
+                     "rights", "community", "world", "power", "社会", "公共", "文化", "公平", "制度"],
+        "nodes": [
+            {"name": "公共信任", "kind": "社会资本", "desc": "让陌生人之间也能合作与共处",
+             "keys": ["trust", "society", "community", "democracy", "public", "citizen"]},
+            {"name": "社会公平", "kind": "价值", "desc": "让机会与资源不被身份与出身锁死",
+             "keys": ["equal", "diversity", "justice", "poverty", "rights", "discriminat", "women", "gender"]},
+            {"name": "文化认同", "kind": "意义", "desc": "在多元文化中理解差异并形成共同叙事",
+             "keys": ["culture", "identity", "story", "history", "religion", "tradition", "language"]},
+            {"name": "公民参与", "kind": "行动", "desc": "通过公共讨论与行动影响共同体决策",
+             "keys": ["politic", "democracy", "vote", "citizen", "protest", "government", "activism"]},
+            {"name": "制度监督", "kind": "治理", "desc": "用透明与问责约束公共权力",
+             "keys": ["government", "law", "justice", "policy", "corruption", "media", "institution"]},
+            {"name": "信息与媒体素养", "kind": "能力", "desc": "在信息洪流中辨别事实、偏见与叙事",
+             "keys": ["media", "news", "information", "internet", "data", "privacy", "propaganda", "story", "journalism"]},
+        ],
+    },
+    {
+        "key": "environment", "name": "环境链路", "short": "环境",
+        "tagline": "面向未来 · 自然、技术与可持续环境",
+        "problem": "人类如何在技术加速与生态约束下持续繁荣",
+        "value": "为当代与后代保留安全、可持续的生存与发展环境",
+        "stakeholders": ["人类", "后代", "地球生态", "未来社会"],
+        "topics": ["climate+change", "sustainability", "renewable+energy", "energy", "ocean", "nature", "animals",
+                   "space", "science", "technology", "ai", "artificial+intelligence", "future", "biology",
+                   "physics", "solar+energy", "fossil+fuels", "wind+energy", "nuclear+energy", "engineering", "environment"],
+        "keywords": ["climate", "environment", "planet", "nature", "ocean", "energy", "solar", "carbon",
+                     "sustainab", "species", "animal", "space", "future", "technology", "artificial intelligence",
+                     "robot", "ecosystem", "earth", "water", "气候", "环境", "能源", "未来", "自然", "技术"],
+        "nodes": [
+            {"name": "生态可持续", "kind": "环境", "desc": "让自然系统保持恢复力与生物多样性",
+             "keys": ["climate", "environment", "nature", "ocean", "animal", "species", "ecosystem", "planet", "earth"]},
+            {"name": "气候行动", "kind": "行动", "desc": "减少排放并适应已经发生的气候变化",
+             "keys": ["climate+change", "climate", "carbon", "global+warming", "emission"]},
+            {"name": "能源转型", "kind": "资源", "desc": "用清洁、可负担的能源支撑现代生活",
+             "keys": ["energy", "renewable+energy", "solar+energy", "wind+energy", "nuclear+energy", "fossil+fuels", "electric"]},
+            {"name": "科技与 AI", "kind": "技术", "desc": "让新技术服务于人的长期福祉而非失控",
+             "keys": ["ai", "artificial+intelligence", "technology", "robot", "data", "internet", "science", "space", "engineering"]},
+            {"name": "资源循环", "kind": "机制", "desc": "在有限资源下重新设计生产与消费",
+             "keys": ["sustainab", "resource", "waste", "food", "water", "recycl", "material"]},
+            {"name": "未来风险", "kind": "治理", "desc": "为后代保留选择空间并预防不可逆风险",
+             "keys": ["future", "risk", "existential", "crisis", "survival", "pandemic", "global"]},
+        ],
+    },
+]
+
+_CHAIN_BY_KEY = {c["key"]: c for c in VALUE_CHAINS}
+
+_VALUE_CORE_VALUE = {
+    "self": "自我成长", "relationship": "连接与信任", "survival": "安全与生存",
+    "organization": "协作与放大", "society": "公共与公平", "environment": "可持续未来",
+}
+
+_VALUE_ESSENCE = {
+    "self": "从「{n1}」出发，先安顿内在的{n2}，为后续所有价值扩展提供稳定起点。",
+    "relationship": "把「{n1}」转化为与他人的连接质量，让个体价值在时间与情感投入中被看见。",
+    "survival": "以「{n1}」守住生存底线，把外部变化转化为可执行的{n2}。",
+    "organization": "通过「{n1}」让个体与团队协同，形成可复制的{n2}。",
+    "society": "把个体与组织的行动放到公共尺度，回应「{n1}」与{n2}。",
+    "environment": "把视野放到更长的时间与更大的系统，处理「{n1}」与{n2}。",
+}
+
+_VALUE_LINKS = {
+    "relationship": ("连接", "个体的「{fn}」通过共情与沟通，转化为关系网络中的「{tn}」；关系质量反过来滋养自我。"),
+    "survival": ("支撑", "「{fl}」积累的「{fn}」，为生存与发展中的「{tn}」提供资源、信任与安全垫。"),
+    "organization": ("放大", "个体的「{fn}」进入组织后被协作与制度放大，沉淀为「{tn}」。"),
+    "society": ("外溢", "「{fl}」中的「{fn}」外溢为公共议题与制度安排，推动社会层面的「{tn}」。"),
+    "environment": ("共生", "「{fl}」的选择共同塑造长期生存环境；环境层的「{tn}」反过来约束前序链路的价值边界。"),
+}
+
+_VALUE_TENSIONS = {
+    ("self", "relationship"): ("独立与连接", "保持自我边界的同时建立深度关系：如何在“做自己”和“为他人”之间不迷失？"),
+    ("relationship", "survival"): ("情感与效率", "深度关系需要时间与脆弱，如何与生存压力、职业效率取得平衡？"),
+    ("survival", "organization"): ("个体与组织", "组织追求效率与规模时，如何不牺牲个体的安全、健康与成长？"),
+    ("organization", "society"): ("效率与公共责任", "组织效率目标与公共福祉、社会公平之间如何划界？"),
+    ("society", "environment"): ("当下与未来", "当代发展需求与后代生存环境之间，成本与责任应如何分配？"),
+    ("self", "society"): ("个人自由与集体规范", "个体表达与公共秩序发生冲突时，哪一种价值优先？"),
+    ("self", "survival"): ("理想与现实", "内在热情与生存安全发生冲突时，如何避免长期透支？"),
+    ("self", "environment"): ("个体便利与系统代价", "个人选择看似微小，累计起来如何改变共同环境？"),
+    ("relationship", "society"): ("圈层信任与公共信任", "亲密圈层的信任如何扩展为对陌生人的公共信任？"),
+    ("survival", "society"): ("生存竞争与公平", "竞争带来的活力与社会公平的底线如何兼顾？"),
+    ("relationship", "organization"): ("人情与规则", "组织规则如何既保持公正，又容纳关系中的温度与例外？"),
+    ("organization", "environment"): ("增长与可持续", "组织增长目标与生态可持续之间如何取舍？"),
+    ("self", "organization"): ("个人能动与组织规则", "个体的自主与创造如何进入组织规则，而不被流程磨平？"),
+    ("relationship", "environment"): ("小圈层与共同环境", "亲密关系的日常选择，如何与更大的生态责任相协调？"),
+    ("survival", "environment"): ("当下生计与长期环境", "眼前的生存与发展压力，如何不转嫁给未来的环境？"),
+}
+
+
+def _value_haystack(talk: dict, meta: dict, topics: list[str], topics_zh: list[str]) -> str:
+    parts = [
+        talk.get("title") or "", meta.get("titleZh") or "",
+        talk.get("description") or "", meta.get("description") or "",
+        meta.get("descriptionZh") or "", " ".join(topics or []), " ".join(topics_zh or []),
+    ]
+    for s in (talk.get("sentences") or [])[:26]:
+        parts.append(s.get("en") or "")
+        parts.append(s.get("zh") or "")
+    return " ".join(parts).lower()
+
+
+def _value_node_scores(cfg: dict, hay: str, topic_set: set[str]) -> list[tuple[int, int, dict]]:
+    ranked = []
+    for idx, n in enumerate(cfg["nodes"]):
+        sc = 0
+        for k in n.get("keys", []):
+            if k in topic_set:
+                sc += 3
+            if k in hay:
+                sc += 1
+        if n["name"].lower() in hay:
+            sc += 2
+        ranked.append((sc, idx, n))
+    ranked.sort(key=lambda x: (-x[0], x[1]))
+    return ranked
+
+
+def _pick_value_layers(topics: list[str], hay: str, ranked_by_key: dict) -> list[str]:
+    topic_set = {str(t).lower() for t in (topics or [])}
+    order = {c["key"]: i for i, c in enumerate(VALUE_CHAINS)}
+    scores = {c["key"]: 0 for c in VALUE_CHAINS}
+    eligible = set()
+    for c in VALUE_CHAINS:
+        th = sum(1 for t in c["topics"] if t in topic_set)
+        kh = sum(1 for kw in c["keywords"] if kw in hay)
+        ranked = ranked_by_key.get(c["key"]) or []
+        matched = sum(1 for sc, _i, _n in ranked if sc > 0)
+        strong = sum(1 for sc, _i, _n in ranked if sc >= 2)
+        sc = th * 3 + min(kh, 4) + (2 if strong >= 2 else (1 if strong >= 1 else 0))
+        scores[c["key"]] = sc
+        if (th >= 1 and matched >= 1) or strong >= 2 or (strong >= 1 and kh >= 3):
+            eligible.add(c["key"])
+    scores["self"] = max(scores["self"], 3)
+    eligible.add("self")
+    others = sorted([k for k in scores if k != "self" and k in eligible], key=lambda k: (-scores[k], order[k]))
+    chosen = ["self"] + others[:4]
+    for k in ("relationship", "survival", "society", "environment", "organization"):
+        if len(chosen) >= 3:
+            break
+        if k not in chosen:
+            chosen.append(k)
+    chosen.sort(key=lambda k: order[k])
+    return chosen
+
+
+def _pick_value_nodes(cfg: dict, hay: str, topic_set: set[str]) -> list[dict]:
+    ranked = _value_node_scores(cfg, hay, topic_set)
+    strong = [x for x in ranked if x[0] >= 2][:4]
+    weak = [x for x in ranked if 0 < x[0] < 2]
+    picked = strong + weak[:max(0, 4 - len(strong))]
+    if len(picked) < 3:
+        used = {x[2]["name"] for x in picked}
+        for x in sorted(ranked, key=lambda x: x[1]):
+            if len(picked) >= 3:
+                break
+            if x[2]["name"] not in used:
+                picked.append(x)
+                used.add(x[2]["name"])
+    return [
+        {"name": n["name"], "kind": n.get("kind", "价值"), "desc": n.get("desc", ""),
+         "_score": sc, "_keys": list(n.get("keys", []))}
+        for sc, _idx, n in picked
+    ]
+
+
+def _attach_node_evidence(nodes: list[dict], sentences: list[dict], lower_sents: list[str]) -> None:
+    """为一层中匹配度最高的节点找一条原句证据（可跳转播放）。"""
+    for n in nodes:
+        if n.get("_score", 0) <= 0:
+            continue
+        terms = [t.lower() for t in ([n["name"]] + n.get("_keys", [])[:3]) if t]
+        for i, low in enumerate(lower_sents):
+            if any(t in low for t in terms):
+                s = sentences[i]
+                q = (s.get("zh") or s.get("en") or "").strip()
+                if q:
+                    n["timeMs"] = int(s.get("startMs") or 0)
+                    n["quote"] = _truncate(q, 60)
+                break
+        break
+
+
+def build_local_value_model(talk: dict, meta: dict, core: dict, applications: list[str] | None = None) -> dict:
+    """按「自我 → 关系 → 生存 → 组织 → 社会 → 环境」由内向外生成确定性的价值模型。"""
+    topics = _topics_of(talk, meta)
+    topics_zh = [_topic_zh(t) for t in topics]
+    title = (meta.get("titleZh") or talk.get("title") or "").strip().strip("“”\"'")
+    cn_topics = [x for x in topics_zh if re.search(r"[\u4e00-\u9fff]", x or "")]
+    if title and len(title) <= 20:
+        topic_main = title
+    elif cn_topics:
+        topic_main = cn_topics[0]
+    else:
+        topic_main = _truncate(title, 16) or "这一主题"
+    hay = _value_haystack(talk, meta, topics, topics_zh)
+    topic_set = {str(t).lower() for t in topics}
+    ranked_by_key = {c["key"]: _value_node_scores(c, hay, topic_set) for c in VALUE_CHAINS}
+    chosen = _pick_value_layers(topics, hay, ranked_by_key)
+    sentences = talk.get("sentences") or []
+    lower_sents = [((s.get("en") or "") + " " + (s.get("zh") or "")).lower() for s in sentences]
+
+    layers: list[dict] = []
+    for i, key in enumerate(chosen):
+        cfg = _CHAIN_BY_KEY[key]
+        nodes = _pick_value_nodes(cfg, hay, topic_set)
+        _attach_node_evidence(nodes, sentences, lower_sents)
+        clean_nodes = [{k: v for k, v in n.items() if not k.startswith("_")} for n in nodes]
+        n1 = clean_nodes[0]["name"] if clean_nodes else cfg["short"]
+        n2 = clean_nodes[1]["name"] if len(clean_nodes) > 1 else n1
+        essence = _VALUE_ESSENCE[key].format(n1=n1, n2=n2)
+        layers.append({
+            "key": key,
+            "level": i + 1,
+            "name": cfg["name"],
+            "short": cfg["short"],
+            "tagline": cfg["tagline"],
+            "essence": essence,
+            "problem": f"{cfg['problem']}（本场聚焦：{topic_main}）",
+            "value": cfg["value"],
+            "stakeholders": list(cfg["stakeholders"]),
+            "nodes": clean_nodes,
+        })
+
+    origin_value = (layers[0]["nodes"][0]["name"] if layers and layers[0]["nodes"] else _VALUE_CORE_VALUE["self"])
+    statement = _truncate(core.get("oneLiner") or core.get("thesis") or title, 100)
+    question = f"从「{origin_value}」出发，如何回应「{topic_main}」背后的真实需要？"
+    origin = {
+        "label": "自我 · 个体",
+        "coreValue": origin_value,
+        "statement": statement,
+        "question": question,
+    }
+
+    links: list[dict] = []
+    for i in range(len(layers) - 1):
+        a, b = layers[i], layers[i + 1]
+        fn = a["nodes"][0]["name"] if a["nodes"] else a["short"]
+        tn = b["nodes"][0]["name"] if b["nodes"] else b["short"]
+        relation, desc_tpl = _VALUE_LINKS.get(b["key"], ("扩展", "从「{fl}」的「{fn}」扩展到「{to}」的「{tn}」，价值在更大系统中被重新定义。"))
+        links.append({
+            "from": a["name"], "to": b["name"], "relation": relation,
+            "desc": desc_tpl.format(fl=a["name"], fn=fn, to=b["name"], tn=tn),
+        })
+
+    tensions: list[dict] = []
+    for i in range(len(layers) - 1):
+        pair = (layers[i]["key"], layers[i + 1]["key"])
+        if pair in _VALUE_TENSIONS:
+            t, d = _VALUE_TENSIONS[pair]
+        else:
+            t = f"{layers[i]['short']}与{layers[i + 1]['short']}的张力"
+            d = f"「{layers[i]['name']}」的诉求与「{layers[i + 1]['name']}」的要求可能冲突，需要明确优先级与边界。"
+        tensions.append({"title": t, "detail": d})
+        if len(tensions) >= 3:
+            break
+
+    chain_path = " → ".join(l["name"] for l in layers)
+    outer = layers[-1]
+    summary = (
+        f"以「{origin_value}」为原点，围绕「{topic_main}」沿着 {chain_path} 由内向外层层展开："
+        f"先回应个体内在需要，再逐层连接到更大的关系、组织与公共世界，最终指向「{outer['value']}」。"
+    )
+
+    self_nodes = layers[0]["nodes"] if layers[0]["nodes"] else []
+    self_second = self_nodes[1]["name"] if len(self_nodes) > 1 else (self_nodes[0]["name"] if self_nodes else origin_value)
+    second_layer = layers[1] if len(layers) > 1 else layers[0]
+    second_node = second_layer["nodes"][0]["name"] if second_layer["nodes"] else second_layer["short"]
+    outer_node = outer["nodes"][0]["name"] if outer["nodes"] else outer["short"]
+    value_apps = [
+        f"个人成长：从「{origin_value}」出发，先用「{self_second}」回应「{topic_main}」带来的内在问题。",
+        f"关系与协作：在「{second_layer['name']}」中借助「{second_node}」，把个人价值转化为可共享的连接与协作。",
+        f"公共与未来：把视野延伸到「{outer['name']}」，用「{outer_node}」追问这场演讲让谁受益、又由谁承担成本。",
+    ]
+
+    return {
+        "title": f"「{_truncate(topic_main, 16)}」的价值链路模型",
+        "origin": origin,
+        "summary": summary,
+        "layers": layers,
+        "links": links,
+        "problems": [{"layer": l["name"], "problem": l["problem"], "value": l["value"]} for l in layers],
+        "tensions": tensions,
+        "applications": value_apps,
+    }
+
+
 # ---------------------------------------------------------------- 本地规则解析
 
 def build_local_insight(talk: dict, meta: dict | None = None) -> dict:
@@ -561,6 +964,7 @@ def build_local_insight(talk: dict, meta: dict | None = None) -> dict:
         "generatedAt": int(time.time()),
         "core": core,
         "cognitive": {"layers": cognitive_layers},
+        "valueModel": build_local_value_model(talk, meta, core, applications),
         "thoughtChain": chain,
         "speechModel": speech_model,
         "quotes": quotes,
@@ -625,36 +1029,48 @@ def call_chat(cfg: dict | None, messages: list[dict], temperature: float = 0.4,
     def post(tokens: int):
         body = {"model": c["model"], "messages": messages,
                 "temperature": temperature, "max_tokens": tokens}
-        try:
-            req_body = dict(body)
-            if json_mode:
-                req_body["response_format"] = {"type": "json_object"}
-            return _http_json(url, req_body, headers)
-        except urllib.error.HTTPError as e:
-            detail = ""
+        req_body = dict(body)
+        if json_mode:
+            req_body["response_format"] = {"type": "json_object"}
+        last_err = None
+        for attempt in range(3):
             try:
-                detail = e.read().decode("utf-8", "replace")[:300]
-            except Exception:  # noqa: BLE001
-                pass
-            # 部分服务不支持 response_format：去掉后再试一次
-            if json_mode and e.code == 400:
-                return _http_json(url, body, headers)
-            raise RuntimeError(f"AI 接口错误 HTTP {e.code}: {detail}") from e
-        except urllib.error.URLError as e:
-            raise RuntimeError(f"AI 接口网络错误: {e.reason}") from e
+                try:
+                    return _http_json(url, req_body, headers, timeout=150)
+                except urllib.error.HTTPError as e:
+                    detail = ""
+                    try:
+                        detail = e.read().decode("utf-8", "replace")[:300]
+                    except Exception:  # noqa: BLE001
+                        pass
+                    # 部分服务不支持 response_format：去掉后再试一次
+                    if json_mode and e.code == 400:
+                        return _http_json(url, body, headers, timeout=150)
+                    raise RuntimeError(f"AI 接口错误 HTTP {e.code}: {detail}") from e
+            except RuntimeError:
+                raise
+            except urllib.error.URLError as e:
+                last_err = f"AI 接口网络错误: {e.reason}"
+            except (OSError, http.client.HTTPException) as e:
+                last_err = f"AI 接口网络错误: {type(e).__name__}: {e}"
+            if attempt < 2:
+                time.sleep(1.2 * (attempt + 1))
+        raise RuntimeError(last_err or "AI 接口网络错误")
 
     d = post(max_tokens)
     finish, content, reasoning = _extract_chat_message(d)
-    if (finish == "length" or not content.strip()) and max_tokens < 16000:
-        bump = min(16000, max(8192, max_tokens * 2))
-        if bump > max_tokens:
-            try:
-                d2 = post(bump)
-                finish2, content2, reasoning2 = _extract_chat_message(d2)
-                if content2.strip() or finish2 != "length":
-                    finish, content, reasoning = finish2, content2, reasoning2 or reasoning
-            except Exception:  # noqa: BLE001 - 保留首次结果用于错误说明
-                pass
+    for bump in (min(16000, max(8192, max_tokens * 2)), 24000):
+        if not (finish == "length" or not content.strip()):
+            break
+        if bump <= max_tokens:
+            continue
+        try:
+            d2 = post(bump)
+            finish2, content2, reasoning2 = _extract_chat_message(d2)
+            finish, content, reasoning = finish2, content2, reasoning2 or reasoning
+            max_tokens = bump
+        except Exception:  # noqa: BLE001 - 保留上一次结果用于错误说明
+            pass
     if not content.strip():
         extra = f"，reasoning 长度 {len(reasoning)}" if reasoning else ""
         raise RuntimeError(
@@ -747,13 +1163,146 @@ _INSIGHT_SCHEMA_HINT = """只输出一个 JSON 对象，键固定为：
 {
  "core": {"oneLiner":"一句话核心（≤40字）","thesis":"核心论点","abstract":"核心观点阐述（2-4句）","takeaways":[{"title":"要点标题","detail":"要点阐述"}],"questions":["演讲试图回答的问题 ×3"],"whyItMatters":"为什么值得看","keywords":[{"en":"英文词","zh":"中文"}]},
  "cognitive": {"layers":[{"level":"L1","name":"现象层 · ...","summary":"该层作用","points":["...","..."]},{"level":"L2","name":"概念层 · ...","summary":"","points":[]},{"level":"L3","name":"论证层 · ...","summary":"","points":[]},{"level":"L4","name":"模型层 · ...","summary":"","points":[]},{"level":"L5","name":"应用层 · ...","summary":"","points":[]}]},
+ "valueModel": {"title":"价值模型标题","origin":{"label":"自我 · 个体","coreValue":"价值原点（如 自我觉察）","statement":"一句话价值起点","question":"起点要回答的核心问题"},"summary":"整体价值结构概述（2-3句）","layers":[{"key":"self|relationship|survival|organization|society|environment","level":1,"name":"自我链路","short":"自我","tagline":"该层定位","essence":"该层价值本质（1句）","problem":"这一层要解决的核心问题","value":"这一层创造的核心价值","stakeholders":["相关的人/群体"],"nodes":[{"name":"价值链节点","kind":"能力/资源/机制/价值等","desc":"节点如何运作或体现","timeMs":0,"quote":"对应字幕原句（可选）"}]}],"links":[{"from":"自我链路","to":"关系链路","relation":"连接/支撑/放大/外溢/共生","desc":"价值如何传导"}],"problems":[{"layer":"自我链路","problem":"...","value":"..."}],"tensions":[{"title":"核心张力","detail":"冲突与如何取舍"}],"applications":["价值应用建议 ×3"]},
  "thoughtChain": [{"stage":"开场 · ...","purpose":"该阶段作用","time":"mm:ss","startMs":0,"summary":"内容概要","quote":"英文原句","quoteZh":"中文"}],
  "speechModel": {"title":"模型名","hook":"开场钩子分析","structure":[{"step":"...","desc":"...","time":"mm:ss"}],"rhetoric":[{"name":"修辞/技巧","example":"原句","effect":"效果"}],"rhythm":{"metric":"字/秒或词/分钟","value":0,"note":"节奏点评"},"persuasion":[{"mode":"Logos · 逻辑","label":"","detail":"","example":""},{"mode":"Pathos · 情感","label":"","detail":"","example":""},{"mode":"Ethos · 可信","label":"","detail":"","example":""}],"template":"可复用演讲模板（多行文本）"},
  "quotes": [{"en":"英文原句","zh":"中文","startMs":0}],
  "vocab": [{"word":"英文词","context":"所在原句","contextZh":"中文语境","meaning":"中文释义"}],
  "deepAnalysis": {"summary":"总体评价","strengths":["..."],"blindSpots":["..."],"counterarguments":["..."],"applications":["..."],"followUps":["..."]}
 }
-要求：全部使用简体中文阐述（英文原句/例句保留）；内容必须基于给定演讲标题、简介与字幕，不要编造未出现的事实；thoughtChain 的 startMs/time 必须来自字幕时间戳。"""
+要求：全部使用简体中文阐述（英文原句/例句保留）；内容必须基于给定演讲标题、简介与字幕，不要编造未出现的事实；thoughtChain 的 startMs/time 必须来自字幕时间戳。
+valueModel 必须严格从「自我链路」出发，按关系链路、生存链路、组织链路、社会链路、环境链路由内向外逐层展开（结合本场内容选 4-5 层，至少包含自我 + 3 个外层）；每层给出要解决的问题、创造的价值、利益相关者与 2-4 个具体价值链节点（节点必须贴着本场内容，不要空泛套话）；有字幕依据的节点给出 timeMs；links 说明前一层价值如何传导到后一层；tensions 写出 1-3 组真实的价值冲突与取舍。"""
+
+
+def _normalize_value_model(ai_vm: dict, local_vm: dict) -> dict:
+    out = json.loads(json.dumps(local_vm or {}, ensure_ascii=False))
+    if not isinstance(ai_vm, dict):
+        return out
+    for k in ("title", "summary"):
+        v = ai_vm.get(k)
+        if isinstance(v, str) and v.strip():
+            out[k] = v.strip()
+    if isinstance(ai_vm.get("origin"), dict):
+        origin = dict(out.get("origin") or {})
+        for k in ("label", "coreValue", "statement", "question"):
+            v = ai_vm["origin"].get(k)
+            if isinstance(v, str) and v.strip():
+                origin[k] = v.strip()
+        out["origin"] = origin
+
+    def _norm_nodes(raw) -> list[dict]:
+        nodes = []
+        for n in (raw or []):
+            if isinstance(n, str) and n.strip():
+                nodes.append({"name": n.strip(), "kind": "价值", "desc": ""})
+            elif isinstance(n, dict):
+                nn = str(n.get("name") or "").strip()
+                if not nn:
+                    continue
+                item = {"name": nn, "kind": str(n.get("kind") or "价值").strip() or "价值",
+                        "desc": str(n.get("desc") or "").strip()}
+                if n.get("timeMs") not in (None, ""):
+                    try:
+                        item["timeMs"] = int(n["timeMs"])
+                    except Exception:  # noqa: BLE001
+                        pass
+                if isinstance(n.get("quote"), str) and n["quote"].strip():
+                    item["quote"] = n["quote"].strip()
+                nodes.append(item)
+        return nodes
+
+    layers_in = ai_vm.get("layers")
+    if isinstance(layers_in, list):
+        layers = []
+        for i, l in enumerate(layers_in):
+            if not isinstance(l, dict):
+                continue
+            name = str(l.get("name") or "").strip()
+            if not name:
+                continue
+            key = str(l.get("key") or "").strip()
+            if not key:
+                for c in VALUE_CHAINS:
+                    if c["name"] == name or c["short"] in name:
+                        key = c["key"]
+                        break
+            cfg = _CHAIN_BY_KEY.get(key) or {}
+            stakeholders = l.get("stakeholders") or cfg.get("stakeholders") or []
+            if not isinstance(stakeholders, list):
+                stakeholders = [stakeholders]
+            nodes = _norm_nodes(l.get("nodes"))
+            if not nodes:
+                nodes = _norm_nodes(cfg.get("nodes") or [])[:3]
+            layers.append({
+                "key": key or f"layer{i + 1}",
+                "level": i + 1,
+                "name": name,
+                "short": str(l.get("short") or cfg.get("short") or name.replace("链路", "")[:4]),
+                "tagline": str(l.get("tagline") or cfg.get("tagline") or "").strip(),
+                "essence": str(l.get("essence") or "").strip(),
+                "problem": str(l.get("problem") or cfg.get("problem") or "").strip(),
+                "value": str(l.get("value") or cfg.get("value") or "").strip(),
+                "stakeholders": [str(x).strip() for x in stakeholders if str(x).strip()],
+                "nodes": nodes,
+            })
+        if len(layers) >= 3:
+            out["layers"] = layers
+    arr = ai_vm.get("links")
+    if isinstance(arr, list):
+        links = []
+        for x in arr:
+            if isinstance(x, dict):
+                item = {f: str(x.get(f) or "").strip() for f in ("from", "to", "relation", "desc")}
+                if item["from"] or item["to"]:
+                    links.append(item)
+        if links:
+            out["links"] = links
+    arr = ai_vm.get("problems")
+    if isinstance(arr, list):
+        probs = []
+        for x in arr:
+            if isinstance(x, dict):
+                item = {f: str(x.get(f) or "").strip() for f in ("layer", "problem", "value")}
+                if item["layer"] or item["problem"]:
+                    probs.append(item)
+        if probs:
+            out["problems"] = probs
+    arr = ai_vm.get("tensions")
+    if isinstance(arr, list):
+        tens = []
+        for x in arr:
+            if isinstance(x, dict):
+                item = {f: str(x.get(f) or "").strip() for f in ("title", "detail")}
+                if item["title"] or item["detail"]:
+                    tens.append(item)
+        if tens:
+            out["tensions"] = tens
+    arr = ai_vm.get("applications")
+    if isinstance(arr, list):
+        apps = [str(x).strip() for x in arr if str(x).strip()]
+        if apps:
+            out["applications"] = apps
+    return out
+
+
+def ensure_value_model(ins: dict, talk: dict | None = None, meta: dict | None = None) -> dict:
+    """为旧缓存（AI/本地）补齐 valueModel，避免升级后详情页缺块。"""
+    vm = ins.get("valueModel") if isinstance(ins, dict) else None
+    if isinstance(vm, dict) and vm.get("layers"):
+        return ins
+    try:
+        if talk is None:
+            tid = str((ins or {}).get("talkId") or "")
+            if not tid:
+                return ins
+            talk = load_talk(tid)
+        if meta is None:
+            meta = talk_meta(talk)
+        core = (ins or {}).get("core") or {}
+        ins["valueModel"] = build_local_value_model(talk, meta, core)
+    except Exception:  # noqa: BLE001
+        pass
+    return ins
 
 
 def _merge_insight(local: dict, ai: dict, model: str) -> dict:
@@ -770,6 +1319,8 @@ def _merge_insight(local: dict, ai: dict, model: str) -> dict:
                 if vv not in (None, "", [], {}):
                     base[kk] = vv
             out[k] = base
+    if isinstance(ai.get("valueModel"), dict):
+        out["valueModel"] = _normalize_value_model(ai["valueModel"], local.get("valueModel") or {})
     for k in ("thoughtChain", "quotes", "vocab"):
         if isinstance(ai.get(k), list) and ai[k]:
             out[k] = ai[k]
@@ -801,7 +1352,7 @@ def generate_ai_insight(talk: dict, meta: dict, cfg: dict, local: dict | None = 
 请完成「TED 演讲认知解析」，帮助中文学习者层层穿透理解演讲，并提炼可迁移的演讲模型。
 {_INSIGHT_SCHEMA_HINT}"""
     txt = call_chat(c, [
-        {"role": "system", "content": "你是一位顶尖的 TED 演讲分析师、认知教练与英语精读老师，擅长把演讲拆成清晰的认知架构、思维链路与可复用演讲模型。严谨、具体、不空泛。"},
+        {"role": "system", "content": "你是一位顶尖的 TED 演讲分析师、认知教练、英语精读老师与价值研究者，擅长把演讲拆成清晰的认知架构、价值链路、思维链路与可复用演讲模型。你理解人的价值从自我出发、层层扩展到关系/生存/组织/社会/环境的结构。严谨、具体、不空泛。"},
         {"role": "user", "content": user},
     ], temperature=0.35, max_tokens=8192, json_mode=True)
     ai = parse_json_response(txt)
@@ -1008,6 +1559,15 @@ def save_insight(talk_id: str, data: dict) -> None:
 def get_or_build_local_insight(talk_id: str, save: bool = True) -> dict:
     cached = load_cached_insight(talk_id)
     if cached:
+        vm = cached.get("valueModel")
+        if not (isinstance(vm, dict) and vm.get("layers")):
+            try:
+                talk = load_talk(talk_id)
+                ensure_value_model(cached, talk, talk_meta(talk))
+                if save:
+                    save_insight(talk_id, cached)
+            except Exception:  # noqa: BLE001
+                pass
         return cached
     talk = load_talk(talk_id)
     meta = talk_meta(talk)

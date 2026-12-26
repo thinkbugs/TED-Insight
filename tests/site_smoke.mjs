@@ -1,4 +1,4 @@
-// 新站点 UI 冒烟：首页 / 发现 / 详情（播放/核心观点/六标签/精读切换）/ 工坊 / 趋势 / 登录注册 / 用户中心
+// 新站点 UI 冒烟：首页 / 发现 / 详情（播放/核心观点/七标签/价值模型/精读切换）/ 工坊 / 趋势 / 登录注册 / 用户中心
 // 用法：先起服务 python3 -m pipeline.cli serve --port 8791
 //      再 node tests/site_smoke.mjs 8791
 import { createRequire } from 'node:module';
@@ -146,7 +146,7 @@ try {
     poster: document.querySelector('#video')?.poster || '',
     bigPlay: !!document.querySelector('#bigPlay'),
   }));
-  const expectedOrder = ['思维链路', '深度分析', '认知架构', '演讲模型', '逐句精读', '关联延伸'];
+  const expectedOrder = ['思维链路', '深度分析', '认知架构', '价值模型', '演讲模型', '逐句精读', '关联延伸'];
   check('详情页：双语标题', !!talk.title && !!talk.alt && talk.title !== talk.alt, `${talk.title} / ${talk.alt?.slice(0, 26)}`);
   check('详情页：核心观点阐述', !!talk.one && !!talk.abstract && talk.takeaways >= 3 && talk.questions >= 1,
     `${talk.one?.slice(0, 28)} · ${talk.takeaways} 要点`);
@@ -183,7 +183,7 @@ try {
   check('详情页：本地 mp4 播放（1280×720）', localPlay.ok && localPlay.w === 1280 && localPlay.h === 720, JSON.stringify(localPlay));
 
   const tabInfo = {};
-  for (const tab of ['cognitive', 'model', 'analysis', 'related', 'chain']) {
+  for (const tab of ['cognitive', 'value', 'model', 'analysis', 'related', 'chain']) {
     await page.click(`#talkTabs button[data-tab="${tab}"]`);
     await wait(350);
     tabInfo[tab] = await page.evaluate(() => ({
@@ -192,9 +192,18 @@ try {
       model: document.querySelectorAll('.model-card').length,
       analysis: document.querySelectorAll('.analysis-card').length,
       related: document.querySelectorAll('#tabPanel .card').length,
+      valueLayers: document.querySelectorAll('.v-layer').length,
+      valueNodes: document.querySelectorAll('.vnode-card').length,
+      valueLinks: document.querySelectorAll('.v-link-card').length,
+      valuePanels: document.querySelectorAll('.v-panel').length,
+      valueGuide: document.querySelectorAll('.v-guide-item').length,
+      valueSeek: document.querySelectorAll('.value-wrap [data-seek]').length,
     }));
   }
   check('详情页：认知架构 L1–L5', tabInfo.cognitive.layers === 5, `${tabInfo.cognitive.layers} 层`);
+  check('详情页：价值模型（链路 + 节点 + 传导 + 张力）',
+    tabInfo.value.valueLayers >= 3 && tabInfo.value.valueNodes >= 6 && tabInfo.value.valueLinks >= 2 && tabInfo.value.valuePanels === 2 && tabInfo.value.valueGuide === 3,
+    `${tabInfo.value.valueLayers} 层 · ${tabInfo.value.valueNodes} 节点 · ${tabInfo.value.valueLinks} 传导 · ${tabInfo.value.valuePanels} 面板`);
   check('详情页：思维链路时间线', tabInfo.chain.chain >= 3, `${tabInfo.chain.chain} 节点`);
   check('详情页：演讲模型', tabInfo.model.model >= 4, `${tabInfo.model.model} 模块`);
   check('详情页：深度分析 + 金句/生词', tabInfo.analysis.analysis >= 4, `${tabInfo.analysis.analysis} 卡片`);

@@ -421,6 +421,14 @@ class Handler(SimpleHTTPRequestHandler):
                     return self._send_json(404, {"ok": False, "error": f"talk {tid} not found"})
                 cached = INS.load_cached_insight(tid)
                 has_key = bool((cfg.get("apiKey") or cfg.get("api_key") or os.environ.get("OPENAI_API_KEY")))
+                if cached:
+                    had_vm = isinstance(cached.get("valueModel"), dict) and bool(cached["valueModel"].get("layers"))
+                    INS.ensure_value_model(cached, talk, meta)
+                    if not had_vm and cached.get("valueModel"):
+                        try:
+                            INS.save_insight(tid, cached)
+                        except Exception:  # noqa: BLE001
+                            pass
                 if cached and cached.get("engine") == "ai" and not force:
                     return self._send_json(200, {"ok": True, "insight": cached, "cached": True})
                 local = (cached if cached and cached.get("engine") == "local" else None) or \

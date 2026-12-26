@@ -119,7 +119,7 @@ def _manifest(counts: dict, generated_at: int) -> dict:
             "youtubeId": "string · 仅 YouTube 外链场次有值（iframe 播放）",
             "media": "string · 静态版固定为空（不托管视频/音频文件）",
             "sentences": "[{id, startMs, endMs, en, zh}] · 逐句双语字幕（含人工/官方/MT 中文）",
-            "insight": "object · 预计算本地规则认知解析（core / cognitive / thoughtChain / speechModel / quotes / vocab / deepAnalysis）",
+            "insight": "object · 预计算本地规则认知解析（core / cognitive / valueModel / thoughtChain / speechModel / quotes / vocab / deepAnalysis）",
         },
         "indexEntrySchema": {
             "id": "string", "slug": "string", "title": "string", "speaker": "string",
@@ -222,6 +222,7 @@ print(talk["title"], len(talk["sentences"]), talk["insight"]["core"]["oneLiner"]
     "engine": "local",
     "core": {{"oneLiner": "…", "abstract": "…", "takeaways": ["…"]}},
     "cognitive": {{"layers": ["L1…L5"]}},
+    "valueModel": {{"origin": {{"coreValue": "…"}}, "layers": ["自我 → 关系 → 生存 → 组织 → 社会 → 环境"], "links": ["…"], "tensions": ["…"]}},
     "thoughtChain": ["…"],
     "speechModel": {{"title": "…", "template": "…"}},
     "deepAnalysis": {{"strengths": ["…"], "counterarguments": ["…"]}}

@@ -9,15 +9,26 @@ import { findSentenceIndex } from '../../../web/engine.js';
 
 const SUB_MODES = [['both', '双语'], ['zh', '仅中'], ['en', '仅英'], ['off', '字幕关']];
 const SPEEDS = [0.6, 0.8, 1, 1.15, 1.3, 1.5];
-// 穿透顺序：思维链路 → 深度分析 → 认知架构 → 演讲模型 → 逐句精读 → 关联延伸
+// 穿透顺序：思维链路 → 深度分析 → 认知架构 → 价值模型 → 演讲模型 → 逐句精读 → 关联延伸
 const TABS = [
   ['chain', '思维链路', 'route'],
   ['analysis', '深度分析', 'sparkles'],
   ['cognitive', '认知架构', 'layers'],
+  ['value', '价值模型', 'heart'],
   ['model', '演讲模型', 'mic'],
   ['transcript', '逐句精读', 'book'],
   ['related', '关联延伸', 'grid'],
 ];
+
+const VALUE_COLORS = {
+  self: ['#5ac8fa', '#1763c9'],
+  relationship: ['#bf5af2', '#6b2cbf'],
+  survival: ['#ff9f0a', '#c46b00'],
+  organization: ['#30d158', '#148b35'],
+  society: ['#ff6b6b', '#c93636'],
+  environment: ['#64d2ff', '#0a84ff'],
+};
+const VALUE_FALLBACK_COLORS = Object.values(VALUE_COLORS);
 
 function safe(s) { return String(s ?? ''); }
 
@@ -99,7 +110,7 @@ export async function renderTalk(root, rawId, params = {}) {
     insight = {
       engine: 'local', engineLabel: '本地规则解析', model: '', generatedAt: 0,
       core: { oneLiner: titleText(viewTalk), thesis: titleText(viewTalk), abstract: descText(viewTalk) || titleText(viewTalk), takeaways: [], questions: [], whyItMatters: '', keywords: [] },
-      cognitive: { layers: [] }, thoughtChain: [], speechModel: { title: '', hook: '', structure: [], rhetoric: [], rhythm: { metric: '', value: 0, note: '' }, persuasion: [], template: '' },
+      cognitive: { layers: [] }, valueModel: { title: '', origin: {}, summary: '', layers: [], links: [], problems: [], tensions: [], applications: [] }, thoughtChain: [], speechModel: { title: '', hook: '', structure: [], rhetoric: [], rhythm: { metric: '', value: 0, note: '' }, persuasion: [], template: '' },
       quotes: [], vocab: [], deepAnalysis: { summary: '', strengths: [], blindSpots: [], counterarguments: [], applications: [], followUps: [] },
     };
   }
@@ -196,7 +207,7 @@ export async function renderTalk(root, rawId, params = {}) {
             <div class="side-meta-list">
               <div class="row"><span>① 先看</span><span>核心观点 · 建立框架</span></div>
               <div class="row"><span>② 再听</span><span>逐句精读 · 跟读模仿</span></div>
-              <div class="row"><span>③ 拆解</span><span>认知架构 + 思维链路</span></div>
+              <div class="row"><span>③ 拆解</span><span>认知架构 + 价值模型</span></div>
               <div class="row"><span>④ 输出</span><span>用演讲模型写新稿</span></div>
             </div>
             <a class="btn sm ghost" href="#/studio?ref=${encodeURIComponent(viewTalk.id)}">${icon('wand')} 进入演讲工坊</a>
@@ -528,7 +539,7 @@ export async function renderTalk(root, rawId, params = {}) {
       : `<span class="badge local">${icon('layers')} 本地规则解析</span>`;
     const staticMode = !backendAvailable();
     const notice = staticMode
-      ? '当前为 GitHub Pages 静态浏览版：本页已内置本地规则解析（核心观点 · 认知架构 · 思维链路 · 演讲模型 · 深度分析）；AI 深度解析与账号配置请在本地完整服务使用。'
+      ? '当前为 GitHub Pages 静态浏览版：本页已内置本地规则解析（核心观点 · 认知架构 · 价值模型 · 思维链路 · 演讲模型 · 深度分析）；AI 深度解析与账号配置请在本地完整服务使用。'
       : (isAI
         ? `本页由 ${esc(insight.model || 'AI')} 基于演讲简介与字幕生成，可重新生成刷新增益。`
         : (hasAIKey()
@@ -567,13 +578,13 @@ export async function renderTalk(root, rawId, params = {}) {
     if (!backendAvailable()) {
       return `<h4>解析引擎</h4>
         <div><span class="badge local">${icon('layers')} 内置本地规则解析</span></div>
-        <p class="muted small">当前为 GitHub Pages 静态浏览版：本场核心观点、认知架构、思维链路、演讲模型与深度分析已内嵌在数据中；AI 深度生成与演讲工坊请在本地完整服务使用。</p>`;
+        <p class="muted small">当前为 GitHub Pages 静态浏览版：本场核心观点、认知架构、价值模型、思维链路、演讲模型与深度分析已内嵌在数据中；AI 深度生成与演讲工坊请在本地完整服务使用。</p>`;
     }
     const isAI = insight.engine === 'ai';
     return `<h4>AI 解析引擎</h4>
       <div><span class="badge ${isAI ? 'ai' : 'local'}">${icon('sparkles')} ${esc(insight.engineLabel || (isAI ? 'AI 深度解析' : '本地规则解析'))}</span>
       ${insight.model ? `<span class="muted small" style="margin-left:6px">${esc(insight.model)}</span>` : ''}</div>
-      <p class="muted small">${isAI ? '已结合字幕与简介进行深度生成，涵盖核心观点、认知架构、思维链路与演讲模型。' : '基于标题、简介与字幕结构自动解析；配置 AI Key 可升级为深度报告。'}</p>
+      <p class="muted small">${isAI ? '已结合字幕与简介进行深度生成，涵盖核心观点、认知架构、价值模型、思维链路与演讲模型。' : '基于标题、简介与字幕结构自动解析；配置 AI Key 可升级为深度报告。'}</p>
       <button class="btn sm ${isAI ? 'ghost' : 'accent'}" type="button" data-ai-regen>${icon('sparkles')} ${isAI ? '重新生成' : '生成 AI 深度解析'}</button>
       <a class="btn sm ghost" href="#/studio?ref=${encodeURIComponent(viewTalk.id)}">${icon('wand')} 用此模型写演讲稿</a>`;
   }
@@ -648,6 +659,185 @@ export async function renderTalk(root, rawId, params = {}) {
           </div>
         </details>${i < layers.length - 1 ? '<div class="layer-connect"></div>' : ''}`).join('')}
       </div>`;
+  }
+
+  function valueHtml() {
+    const vm = insight.valueModel || {};
+    const layersRaw = Array.isArray(vm.layers) ? vm.layers : [];
+    const layers = layersRaw.map((l, i) => {
+      const obj = (l && typeof l === 'object') ? l : {};
+      const nodes = (Array.isArray(obj.nodes) ? obj.nodes : [])
+        .map((n) => (typeof n === 'string' ? { name: n } : (n || {})))
+        .filter((n) => n && n.name);
+      const key = obj.key || `layer${i + 1}`;
+      const palette = VALUE_COLORS[key] || VALUE_FALLBACK_COLORS[i % VALUE_FALLBACK_COLORS.length];
+      const name = obj.name || obj.short || `第 ${i + 1} 层价值链路`;
+      const short = obj.short || name.replace(/链路$/, '').slice(0, 4);
+      const stakeholders = (Array.isArray(obj.stakeholders) ? obj.stakeholders : (obj.stakeholders ? [obj.stakeholders] : []))
+        .map((x) => String(x || '').trim()).filter(Boolean);
+      return { ...obj, key, name, short, nodes, stakeholders, level: obj.level || i + 1, color: palette[0], color2: palette[1] };
+    });
+    if (!layers.length) {
+      return `<div class="panel-card">${emptyState('暂无价值模型', '可点击右上角按钮用 AI 生成这场演讲的价值链路；本地规则会随内容更新自动生成。')}</div>`;
+    }
+    const origin = vm.origin || {};
+    const core = insight.core || {};
+    const isAI = insight.engine === 'ai';
+    const staticMode = !backendAvailable();
+    const originValue = origin.coreValue || (layers[0].nodes[0] && layers[0].nodes[0].name) || '自我觉察';
+    const summary = vm.summary || '';
+    let links = (Array.isArray(vm.links) ? vm.links : []).filter((x) => x && (x.from || x.to));
+    if (!links.length && layers.length > 1) {
+      links = layers.slice(1).map((l, i) => ({ from: layers[i].name, to: l.name, relation: '扩展', desc: '' }));
+    }
+    const tensions = (Array.isArray(vm.tensions) ? vm.tensions : []).filter((x) => x && (x.title || x.detail));
+    const apps = (Array.isArray(vm.applications) ? vm.applications : []).map((x) => String(x || '').trim()).filter(Boolean);
+    const totalNodes = layers.reduce((sum, l) => sum + l.nodes.length, 0);
+
+    // 同心圆：从中心「我」向外逐层展开
+    const CX = 160, CY = 160, R_MIN = 48, R_MAX = 138;
+    const ringR = (i) => (layers.length <= 1 ? 94 : R_MIN + (R_MAX - R_MIN) * (i / (layers.length - 1)));
+    const ringsSvg = layers.map((l, i) => {
+      const r = ringR(i);
+      const m = Math.max(l.nodes.length, 1);
+      const dots = l.nodes.map((n, j) => {
+        const ang = (-Math.PI / 2) + (Math.PI * 2 * j / m) + (i * 0.5);
+        const x = CX + r * Math.cos(ang), y = CY + r * Math.sin(ang);
+        return `<circle class="v-orbit-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.4" fill="${l.color}" stroke="rgba(8,8,12,.78)" stroke-width="1.6"><title>${esc(l.name)} · ${esc(n.name)}</title></circle>`;
+      }).join('');
+      return `<g class="v-orbit-ring"><circle cx="${CX}" cy="${CY}" r="${r.toFixed(1)}" fill="none" stroke="${l.color}" stroke-opacity="${i === 0 ? 0.78 : 0.52}" stroke-width="${i === 0 ? 2 : 1.5}"${i > 0 ? ' stroke-dasharray="3 5"' : ''}/>${dots}</g>`;
+    }).join('');
+
+    const pathChips = layers.map((l, i) => `${i ? '<i class="v-path-arrow">→</i>' : ''}<span class="v-path-chip" style="--vc:${l.color}">${i === 0 ? icon('heart') : ''}${esc(l.short)}</span>`).join('');
+    const legend = layers.map((l, i) => `<div class="v-legend-item" style="--vc:${l.color}">
+        <span class="v-legend-dot"></span>
+        <div class="v-legend-text"><b>0${i + 1} · ${esc(l.name)}</b><span>${esc(l.nodes.slice(0, 4).map((n) => n.name).join(' · ') || l.tagline || '')}</span></div>
+      </div>`).join('');
+
+    const layerCards = layers.map((l, i) => {
+      const nodesHtml = l.nodes.map((n) => {
+        const ms = (n.timeMs != null && n.timeMs !== '' && Number.isFinite(Number(n.timeMs))) ? Number(n.timeMs) : null;
+        return `<div class="vnode-card">
+          <div class="vnode-head"><b>${esc(n.name || '')}</b>${n.kind ? `<span class="vnode-kind">${esc(n.kind)}</span>` : ''}</div>
+          ${n.desc ? `<p class="vnode-desc">${esc(n.desc)}</p>` : ''}
+          ${n.quote ? `<div class="vnode-quote">“${esc(n.quote)}”</div>` : ''}
+          ${ms != null ? `<button class="time-chip vnode-time" type="button" data-seek="${ms}">${icon('clock')} ${fmtTime(ms / 1000)} · 听原句</button>` : ''}
+        </div>`;
+      }).join('');
+      const stakeHtml = l.stakeholders.length
+        ? `<div class="v-stakeholders"><span class="v-label">${icon('user')} 相关的人 / 群体</span><div class="v-stake-chips">${l.stakeholders.map((x) => `<span class="v-stake-chip">${esc(x)}</span>`).join('')}</div></div>`
+        : '';
+      return `<details class="v-layer" open style="--vc:${l.color};--vc2:${l.color2}">
+          <summary class="v-layer-sum">
+            <div class="v-layer-num">0${i + 1}</div>
+            <div class="v-layer-title">
+              <div class="v-layer-kicker">${esc(l.tagline || '')}</div>
+              <h3>${esc(l.name)} <span>· ${esc(l.short)}</span></h3>
+              <p class="v-layer-essence">${esc(l.essence || l.tagline || '')}</p>
+            </div>
+            <span class="v-layer-count">${l.nodes.length} 个节点</span>
+            <span class="layer-caret">⌄</span>
+          </summary>
+          <div class="v-layer-body">
+            <div class="v-layer-grid">
+              <div class="v-problem"><span class="v-label">解决什么问题</span><p>${esc(l.problem || '')}</p></div>
+              <div class="v-value"><span class="v-label">创造什么价值</span><p>${esc(l.value || '')}</p></div>
+            </div>
+            ${nodesHtml ? `<div class="v-nodes">${nodesHtml}</div>` : ''}
+            ${stakeHtml}
+          </div>
+        </details>`;
+    }).join('');
+
+    const linksHtml = links.length ? `<div class="v-subhead">${icon('route')} 价值传导 · 一层如何走向下一层</div>
+      <div class="v-links">${links.map((lk) => `<div class="v-link-card">
+          <div class="v-link-top">
+            <span class="v-link-from">${esc(lk.from || '')}</span>
+            <span class="v-link-rel">${icon('route')} ${esc(lk.relation || '扩展')}</span>
+            <span class="v-link-to">${esc(lk.to || '')}</span>
+          </div>
+          ${lk.desc ? `<p>${esc(lk.desc)}</p>` : ''}
+        </div>`).join('')}</div>` : '';
+
+    const bottomHtml = (tensions.length || apps.length) ? `<div class="v-bottom-grid${(!tensions.length || !apps.length) ? ' single' : ''}">
+        ${tensions.length ? `<div class="v-panel">
+          <h4>${icon('layers')} 价值张力与取舍</h4>
+          <div class="v-tensions">${tensions.map((t) => `<div class="v-tension">
+            <b>${esc(t.title || '')}</b>${t.detail ? `<p>${esc(t.detail)}</p>` : ''}
+          </div>`).join('')}</div>
+        </div>` : ''}
+        ${apps.length ? `<div class="v-panel">
+          <h4>${icon('sparkles')} 价值落地 · 可以怎么用</h4>
+          <div class="v-apps">${apps.map((a, i) => `<div class="v-app"><span>0${i + 1}</span><p>${esc(a)}</p></div>`).join('')}</div>
+        </div>` : ''}
+      </div>` : '';
+
+    const engineLine = staticMode
+      ? '当前为静态浏览版：展示内置本地价值模型；AI 价值生成请在本地网页版或桌面端使用。'
+      : (isAI
+        ? `本页价值模型由 ${esc(insight.model || 'AI')} 结合演讲内容生成；可随时重新生成。`
+        : (hasAIKey()
+          ? '已检测到 AI Key：点击「AI 生成价值模型」，生成贴合本场演讲的专属价值链路、节点与张力。'
+          : '当前为本地规则价值模型；配置 AI Key 后可生成更具体、更贴合演讲细节的价值结构。'));
+
+    return `<div class="value-wrap">
+      <div class="section-head" style="margin-bottom:12px">
+        <div>
+          <h2>价值模型 · 从自我出发的层层展开</h2>
+          <div class="sub">人的一切价值从「我」出发，沿关系 → 生存 → 组织 → 社会 → 环境逐层扩展；看清这场演讲围绕哪些节点、解决什么问题、与谁相关</div>
+        </div>
+        ${staticMode ? '' : `<button class="btn sm ${isAI ? 'ghost' : 'accent'}" type="button" data-ai-regen>${icon('sparkles')} ${isAI ? '重新生成 AI 价值模型' : 'AI 生成价值模型'}</button>`}
+      </div>
+      <div class="v-toolbar">
+        <span class="badge ${isAI ? 'ai' : 'local'}">${icon(isAI ? 'sparkles' : 'heart')} ${isAI ? 'AI 价值模型' : '本地规则价值模型'}</span>
+        <span class="v-count-pill">${layers.length} 层链路</span>
+        <span class="v-count-pill">${totalNodes} 个节点</span>
+        ${tensions.length ? `<span class="v-count-pill">${tensions.length} 组张力</span>` : ''}
+        <span class="v-engine-line">${engineLine}</span>
+        ${staticMode ? '' : `<button class="btn sm ghost" type="button" data-open-settings>${icon('user')} 配置 AI</button>`}
+      </div>
+      ${aiWarn ? `<div class="warn-box" style="margin-bottom:12px">${esc(aiWarn)}</div>` : ''}
+
+      <div class="v-hero">
+        <div class="v-origin-card">
+          <div class="v-origin-kicker">${icon('heart')} 价值原点 · Origin</div>
+          <div class="v-origin-tag">${esc(origin.label || '自我 · 个体')}</div>
+          <h3 class="v-origin-core">${esc(originValue)}</h3>
+          <p class="v-origin-statement">${esc(origin.statement || core.oneLiner || '')}</p>
+          ${origin.question ? `<div class="v-origin-q"><b>起点之问</b><span>${esc(origin.question)}</span></div>` : ''}
+          <div class="v-origin-guide">
+            <div class="v-guide-item"><span>01</span><p><b>站稳原点</b>「${esc(originValue)}」是这场演讲全部价值的出发点。</p></div>
+            <div class="v-guide-item"><span>02</span><p><b>沿链路向外</b>${esc(layers.map((l) => l.short).join(' → '))}，价值在更大系统中被放大与检验。</p></div>
+            <div class="v-guide-item"><span>03</span><p><b>看见张力</b>${esc((tensions[0] && tensions[0].title) || '不同链路之间的优先级与取舍')}，最终落到可选择的行动。</p></div>
+          </div>
+          <div class="v-path">${pathChips}</div>
+        </div>
+        <div class="v-orbit-card">
+          <div class="v-orbit-head"><span>价值同心圆</span><span>从内向外逐层扩展</span></div>
+          <svg class="v-orbit-svg" viewBox="0 0 320 320" role="img" aria-label="价值链路同心圆">
+            <defs>
+              <radialGradient id="vCoreGrad" cx="35%" cy="30%" r="80%">
+                <stop offset="0" stop-color="#ff9a7a"/><stop offset="1" stop-color="#e62b1e"/>
+              </radialGradient>
+            </defs>
+            ${ringsSvg}
+            <circle cx="${CX}" cy="${CY}" r="27" fill="url(#vCoreGrad)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>
+            <text x="${CX}" y="${CY + 2}" text-anchor="middle" class="v-orbit-core-t">我</text>
+            <text x="${CX}" y="${CY + 16}" text-anchor="middle" class="v-orbit-core-s">SELF</text>
+          </svg>
+          <div class="v-legend">${legend}</div>
+        </div>
+      </div>
+
+      ${summary ? `<div class="v-summary-card">${icon('quote')}<div class="v-summary-body">${vm.title ? `<div class="v-summary-kicker">${esc(vm.title)}</div>` : ''}<p>${esc(summary)}</p></div></div>` : ''}
+
+      ${linksHtml}
+
+      <div class="v-subhead" style="margin-top:22px">${icon('layers')} 层层展开 · 价值链路节点</div>
+      <div class="v-layers">${layerCards}</div>
+
+      ${bottomHtml}
+    </div>`;
   }
 
   function chainHtml() {
@@ -789,11 +979,20 @@ export async function renderTalk(root, rawId, params = {}) {
 
   function paintTabsBar() {
     root.querySelectorAll('#talkTabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === activeTab));
+    const bar = root.querySelector('#talkTabs');
+    const activeBtn = bar && bar.querySelector('button.active');
+    if (bar && activeBtn) {
+      const br = bar.getBoundingClientRect(), ar = activeBtn.getBoundingClientRect();
+      if (ar.left < br.left || ar.right > br.right) {
+        bar.scrollLeft += (ar.left + ar.width / 2) - (br.left + br.width / 2);
+      }
+    }
   }
   function paintTab() {
     paintTabsBar();
     const html = activeTab === 'transcript' ? transcriptHtml()
       : activeTab === 'cognitive' ? cognitiveHtml()
+      : activeTab === 'value' ? valueHtml()
       : activeTab === 'chain' ? chainHtml()
       : activeTab === 'model' ? modelHtml()
       : activeTab === 'analysis' ? analysisHtml()
@@ -934,7 +1133,8 @@ export async function renderTalk(root, rawId, params = {}) {
       return;
     }
     aiBusy = true;
-    root.querySelectorAll('[data-ai-regen]').forEach((b) => { b.disabled = true; b.innerHTML = `${icon('sparkles')} AI 深度解析中…`; });
+    const busyLabel = activeTab === 'value' ? 'AI 生成价值模型中…' : 'AI 深度解析中…';
+    root.querySelectorAll('[data-ai-regen]').forEach((b) => { b.disabled = true; b.innerHTML = `${icon('sparkles')} ${busyLabel}`; });
     try {
       const res = await generateInsight(viewTalk.id, true);
       if (res.insight) {
@@ -944,7 +1144,7 @@ export async function renderTalk(root, rawId, params = {}) {
         paintCore();
         paintTab();
         if (res.warning) toast(res.warning, 4200);
-        else toast(insight.engine === 'ai' ? 'AI 深度解析已生成' : '解析已更新', 2000);
+        else toast(insight.engine === 'ai' ? (activeTab === 'value' ? 'AI 价值模型已生成' : 'AI 深度解析已生成') : '解析已更新', 2000);
       }
     } catch (err) {
       aiWarn = `AI 生成失败：${err.message}`;

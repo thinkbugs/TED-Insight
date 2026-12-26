@@ -388,12 +388,72 @@ def test_insight_local_pipeline():
     assert len(ins["thoughtChain"]) >= 4
     assert ins["speechModel"]["structure"] and ins["speechModel"]["rhetoric"]
     assert ins["deepAnalysis"]["strengths"]
+    vm = ins["valueModel"]
+    assert vm["title"] and vm["summary"] and vm["origin"]["coreValue"] and vm["origin"]["statement"]
+    assert 3 <= len(vm["layers"]) <= 5
+    assert len(vm["links"]) == len(vm["layers"]) - 1
+    assert len(vm["problems"]) == len(vm["layers"])
+    assert vm["tensions"] and len(vm["applications"]) >= 3
+    for layer in vm["layers"]:
+        assert layer["name"] and layer["problem"] and layer["value"] and layer["essence"]
+        assert layer["stakeholders"] and len(layer["nodes"]) >= 2
+        for node in layer["nodes"]:
+            assert node["name"] and node["desc"]
+            if "timeMs" in node:
+                assert 0 <= node["timeMs"] <= talk["durationMs"] + 5000
     sp = INS.build_local_speech(
         {"topic": "测试主题", "audience": "学生", "durationMin": 5, "tone": "理性", "language": "zh"},
         talk, ins)
     assert sp["engine"] == "local" and len(sp["body"]) >= 2
     assert sp["markdown"].startswith("#")
     assert sp["charCount"] > 100
+
+
+def test_value_model_ai_merge_and_backfill(tmp_path, monkeypatch):
+    from pipeline import insight as INS
+    talk = INS.load_talk("194922")
+    meta = INS.talk_meta(talk)
+    ins = INS.build_local_insight(talk, meta)
+    # 本地结果确定性（静态导出与增量更新要求可复现）
+    assert INS.build_local_value_model(talk, meta, ins["core"]) == ins["valueModel"]
+    ai_vm = {
+        "title": "AI 价值链路",
+        "origin": {"coreValue": "好奇心", "question": "如何守护好奇心？"},
+        "summary": "AI 摘要",
+        "layers": [
+            {"key": "self", "name": "自我链路", "essence": "起点", "problem": "个体问题", "value": "个体价值",
+             "nodes": [{"name": "好奇心", "kind": "动力", "desc": "愿意探索", "timeMs": 12000, "quote": "why?"}]},
+            {"name": "关系链路", "problem": "关系问题", "value": "关系价值",
+             "nodes": [{"name": "信任"}, {"name": "共情"}]},
+            {"key": "organization", "name": "组织链路", "problem": "组织问题", "value": "组织价值",
+             "nodes": [{"name": "制度设计", "desc": "规则"}]},
+            {"key": "society", "name": "社会链路", "problem": "社会问题", "value": "社会价值",
+             "nodes": [{"name": "公共信任", "desc": "合作"}]},
+        ],
+        "links": [{"from": "自我链路", "to": "关系链路", "relation": "连接", "desc": "价值传导"}],
+        "tensions": [{"title": "个体与制度", "detail": "边界"}],
+        "applications": ["先观察自己", "再理解他人"],
+    }
+    merged = INS._merge_insight(ins, {"valueModel": ai_vm}, "test-model")
+    mvm = merged["valueModel"]
+    assert mvm["title"] == "AI 价值链路" and mvm["origin"]["coreValue"] == "好奇心"
+    assert [l["name"] for l in mvm["layers"]] == ["自我链路", "关系链路", "组织链路", "社会链路"]
+    assert mvm["layers"][0]["nodes"][0]["timeMs"] == 12000
+    assert mvm["layers"][1]["short"] == "关系" and mvm["layers"][2]["stakeholders"]
+    # AI 只给 2 层时回退本地完整结构
+    weak = INS._merge_insight(ins, {"valueModel": {"layers": ai_vm["layers"][:2]}}, "m")
+    assert len(weak["valueModel"]["layers"]) == len(ins["valueModel"]["layers"])
+    # 旧缓存补全
+    old = {"talkId": "194922", "engine": "local", "core": ins["core"]}
+    assert "valueModel" not in old
+    INS.ensure_value_model(old, talk, meta)
+    assert len(old["valueModel"]["layers"]) >= 3
+    monkeypatch.setattr(INS, "INSIGHTS_DIR", tmp_path)
+    (tmp_path / "194922.json").write_text(json.dumps({"talkId": "194922", "engine": "local", "core": ins["core"]}, ensure_ascii=False), encoding="utf-8")
+    got = INS.get_or_build_local_insight("194922", save=True)
+    assert len(got["valueModel"]["layers"]) >= 3
+    cached = json.loads((tmp_path / "194922.json").read_text(encoding="utf-8"))
+    assert cached.get("valueModel", {}).get("layers")
 
 
 def test_site_data_and_caches_integrity():
