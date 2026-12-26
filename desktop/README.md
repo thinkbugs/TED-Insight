@@ -10,13 +10,14 @@ Tauri 2（Rust 外壳 + 系统 WebView）桌面客户端：**完整能力接入�
 源码仓库：`https://github.com/thinkbugs/TED-Insight`
 正式发布页：`https://github.com/thinkbugs/TED-Insight/releases`
 
-**本地构建产物与最新 Release（v1.0.2）**
-- macOS `dist/TED-Insight-macOS-arm64-1.0.2.dmg` · 222MB · sha256 `0689c57aa3ca40102d45bfca34fe8849462d5ca85090c17b74d8010fdbdc630b`
-- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.0.2.app.tar.gz` · 109MB · sha256 `23150f389c861e7a052c9942184d590a5d6f0f72d8f5541b94c6dbb1a9ce01b5`（+ `.sig`）
-- Windows 安装包 `dist/TED-Insight-Windows-x64-1.0.2-setup.exe` · 65MB · sha256 `32cbbfde08f720d2a64126ddf48552abf92beaea652e295532df4f4a89fe640f`（+ `.sig`，由 CI `windows-latest` 构建）
-- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.0.2）
+**本地构建产物与最新 Release（v1.0.3）**
+- macOS `dist/TED-Insight-macOS-arm64-1.0.3.dmg` · 235MB · sha256 `0d178f21e668c77a4b0d3771a01e4162c69c9129e5e9e6190fdfcf4195f23c35`
+- macOS 更新包 `dist/TED-Insight-macOS-arm64-1.0.3.app.tar.gz` · 109MB · sha256 `6f7bcbe31ec6f25cd520341445d045eea8a89bba049ecee5caca24ee3e7c643a`（+ `.sig`）
+- Windows 安装包 `dist/TED-Insight-Windows-x64-1.0.3-setup.exe` · 65MB · sha256 `fd496e39fc62567c2e3cdcfbd03a7cf763206351cd9c3fa5cb4ec8b242915f16`（+ `.sig`，由 CI `windows-latest` 构建）
+- `dist/latest.json`（`darwin-aarch64` / `windows-x86_64`，latest 指向 v1.0.3）
 - Windows 实测截图：`dist/windows-v1.0.2-home.png`、`dist/windows-v1.0.2-detail-max.png`
 - v1.0.2 修复：**Windows 黑屏 404 根因**——Tauri `resource_dir()` 返回 `\\?\C:\...` 扩展路径，与 Python `http.server` 的 `/` 拼接后目录判断失败；现 Rust 侧 `strip_verbatim()` + Python 侧 `_win_clean_path()` 双重剥离，`GET /` 恢复 200。**Windows 无边框无系统菜单**：`decorations(false)` + 顶栏可拖拽（`/api/desktop/window/drag` → Rust `start_dragging`）+ 双击最大化 + 右上角自定义最小化/最大化/关闭按钮（`/api/desktop/window/*` 文件桥）；macOS 保留原生标题栏与菜单。
+- v1.0.3 修复：**推理模型（如 DeepSeek `deepseek-flash` / reasoner）AI 生成失败**：推理内容会先消耗 max_tokens，导致正式 JSON 被截断（`finish_reason=length`）或 `content` 为空。修复：输出预算提升（深度解析/演讲稿 8192、趋势 4096、连接测试 256）；检测 `finish_reason=length`/空内容自动提升至 16000 重试一次；稳健 JSON 解析（`<think>`、Markdown 围栏、前后说明文字、`raw_decode`、分段 content）；更清晰的截断/空内容错误提示。
 
 ---
 
@@ -188,6 +189,11 @@ CI（`.github/workflows/desktop-build.yml`）：
 - 7783 个数据文件中修改 2 个（`data/talks/66.json`、`data/index.json`，3.45MB）：`check` 返回 `changes=2, bytes=3448638`；`apply` 后仅下载这 2 个文件写入 `overlay/`，静态服务与 API 立即读取覆盖层内容；二次 `check` 为 0 变更。
 - 远端回退为内置版本：`check` 返回 `changes=0, prunes=2`；`apply` 后覆盖层清空、恢复内置内容。
 - 真实 `.app` 设置页（`phase=2`）：显示「发现更新：2 个文件变更 · 约 3.3 MB（远端 v2.2.0-ui-test）」，点击「下载并应用更新」后覆盖层写入 2 文件并自动刷新页面。
+
+**AI 推理模型兼容（v1.0.3 · 真实 DeepSeek `deepseek-flash`）**
+- 复现原报错：`max_tokens=3600` 时首次响应 `finish_reason=length`，`reasoning_content` 消耗 3213 tokens，`content` 仅输出 839 字符即被截断（JSON 不完整）→ 解析失败回退本地解析。
+- 修复后：首轮 8192 仍 length 时自动以 16000 重试，`finish_reason=stop`，完整 JSON 解析成功（5 层认知架构 / 6 条思维链 / 6 条金句 / 12 个词条）；`/api/ai/test` 返回 `{"ok":true}`。
+- 在已安装的 macOS v1.0.3 客户端实测 `/api/insight/652`（《单一故事的危险性》）：`ok=true, engine=ai, model=deepseek-flash`，无 warning，结果缓存到 `insights/652.json`（耗时约 163s，含推理模型重试）。
 
 **真实 `.app` WKWebView 探针（`TED_SMOKE_LOG`，两阶段）**
 - 第一阶段：`desktop=true`、`app_version=1.0.0`、`data_version=2.1.0`、`overlay=true`；首页 7772 场 / 128 个讲次链接；种子账号 `lin.zhiyuan@ted-insight.test` 登录成功（林知远）、`/api/auth/me`、用户数据保存/读取成功；AI 四接口全部 `engine=ai`；数据检查与 Pages 一致（`updateAvailable=false`）；原生 HLS：`canPlayHls=maybe`、`video_source=hls.ted.com/talks/66.m3u8`、`play_call=ok`、`readyState=4`、`currentTime=163.01`、`error=none`、字幕随播放推进、媒体标签「在线 HLS · 原生」。

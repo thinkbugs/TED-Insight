@@ -171,3 +171,10 @@
 - [x] 发布 v1.0.2（GitHub Release：macOS arm64 DMG/app.tar.gz + Windows x64 NSIS + `latest.json`，latest 指向 1.0.2）
 - [x] Windows 真机（X-Books，Windows 11 x64）实测：v1.0.1 自动更新 → v1.0.2 成功；`GET /` 200；`/api/health=1.0.2`；sidecar 路径无 `\\?\`；无边框/无菜单/自定义按钮；toggle-maximize `IsZoomed` true↔false；首页与详情页正常渲染（截图归档 `dist/windows-v1.0.2-*.png`）
 - [x] 本地产物归档 v1.0.2：`dist/TED-Insight-macOS-arm64-1.0.2.dmg`、`TED-Insight-Windows-x64-1.0.2-setup.exe`、`latest.json`
+
+## v4.4 · AI 推理模型兼容修复（v1.0.3 · macOS 客户端实测完成）
+
+- [x] 复现 macOS 客户端「AI 返回不是合法 JSON」：`deepseek-flash` 为推理模型，`max_tokens=3600` 时 reasoning 消耗 3213+ tokens，正式 content 截断（`finish_reason=length`）
+- [x] `pipeline/insight.py` 加固：输出预算 8192（解析/演讲稿）/4096（趋势）/256（连接测试）；`finish_reason=length` 或 content 为空自动提升至 16000 重试一次；稳健 JSON 解析（`<think>`、Markdown 围栏、前后说明、`raw_decode`、分段 content、空内容/截断明确错误）
+- [x] 真实 DeepSeek 验证：首轮截断→16000 重试成功；`/api/ai/test` 返回 `{"ok":true}`；已安装 macOS v1.0.3 客户端 `/api/insight/652` 生成成功（`engine=ai`、5 层/6 链/6 金句/12 词条，结果缓存）
+- [x] 发布 v1.0.3（macOS DMG/app.tar.gz + Windows NSIS + `latest.json`）；已安装 macOS 客户端本地替换升级到 v1.0.3 并验证
